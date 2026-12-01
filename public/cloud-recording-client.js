@@ -172,7 +172,7 @@
 <p><strong>如果您目前无法准备两台设备，请先不要开始活动，并联系研究人员。非常感谢！</strong></p>
 <h2>2. 保持录音直到活动结束</h2><p>请在整个活动过程中保持录音，不要中途暂停或关闭，直到网页出现结束提示后再停止。</p>
 <h2>3. 先来试一试</h2><p>正式探索前，你们会先进入一个简单的热身练习，熟悉接下来的操作方式。</p>
-<p>请家长确认：</p><label style="display:block;margin:20px 0;font-size:18px"><input type="checkbox" id="phone-recording-confirmed"> 我们已经<strong>开始录音</strong>，并确认能够清楚录下活动过程中的所有声音。</label>`
+<p>请家长确认：</p><label style="display:block;margin:20px 0;font-size:18px"><input type="checkbox" id="phone-recording-confirmed"> <strong>我们已经<span style="color:#d32f2f">开始录音</span>，并确认能够清楚录下活动过程中的所有声音。</strong></label>`
     }
   ];
   const conditionTwoSteps = [
