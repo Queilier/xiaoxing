@@ -21,7 +21,7 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
   const main = document.querySelector('main'); main.className = 'page';
   main.innerHTML = `<div class="activity-layout">
 <section class="card video-card" aria-label="科学主题视频">
-<div class="badge">科学视频</div><h2 class="video-heading" id="videoTitle">请选择一个科学主题</h2>
+<div class="badge">科学视频</div><h2 class="video-heading" id="videoTitle" hidden></h2>
 <p class="video-caption">选择主题后，这里会播放对应的视频。每看完一个视频，你们都可以一起讨论。</p>
 <div id="videoPlaceholder" class="video-placeholder">请点击下方主题按钮，选择先观看的视频。</div>
 <video id="topicVideo" class="video-frame" controls playsinline preload="metadata" hidden></video>
@@ -61,6 +61,7 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
       rememberPlayed(); video.pause(); topic = name;
       void log('topic_selected', { topic });
       document.getElementById('videoTitle').textContent = name;
+      document.getElementById('videoTitle').hidden = false;
       video.src = sources[name]; video.hidden = false; video.load(); replay.disabled = false;
       document.getElementById('videoPlaceholder').hidden = true;
       for (const item of document.getElementById('topics').children) item.classList.toggle('active', item.dataset.topic === name);

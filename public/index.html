@@ -14,7 +14,7 @@
     <div class="activity-layout">
     <section class="card video-card" aria-label="科学主题视频">
       <div class="badge">科学视频</div>
-      <h2 class="video-heading" id="videoTitle">先开始探索</h2>
+      <h2 class="video-heading" id="videoTitle" hidden></h2>
       <p class="video-caption" id="videoCaption">选择主题后，这里会播放对应的视频。视频结束后，小星会在右侧和<strong>你</strong>讨论。</p>
       <div id="videoPlaceholder" class="video-placeholder">请先在右侧点击“开始探索”，然后选择一个科学主题。</div>
       <video id="topicVideo" class="video-frame" controls playsinline preload="metadata" hidden></video>
@@ -117,7 +117,8 @@
       if (!topic || !VIDEO_SOURCES[topic]) {
         video.pause(); video.hidden = true; placeholder.hidden = false;
         replayButton.disabled = true;
-        title.textContent = "先开始探索";
+        title.textContent = "";
+        title.hidden = true;
         placeholder.textContent = "请先在右侧点击“开始探索”，然后选择一个科学主题。";
         caption.innerHTML = "选择主题后，这里会播放对应的视频。" + discussionCaption;
         return;
@@ -125,6 +126,7 @@
 
       replayButton.disabled = false;
       title.textContent = topic;
+      title.hidden = false;
       caption.innerHTML = "可以随时暂停，或点“从头重播视频”。" + discussionCaption;
       if (video.dataset.topic !== topic) {
         video.pause();
