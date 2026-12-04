@@ -13,8 +13,10 @@ export function buildFormalMessages(systemPrompt, currentTopic, question, histor
 
 export function finishFormalAnswer(rawReply) {
   if (typeof rawReply !== 'string' || !rawReply.trim()) throw new Error('OpenAI 没有返回有效的文字回复。');
-  let answer = rawReply.replace(/\[(ADVANCE_TO_NEXT_TOPIC|END_ACTIVITY|ALL_TOPICS_DONE)\]/g, '').trim();
-  // Add the exact follow-up in code, avoiding dependence on model compliance.
-  while (answer.endsWith(QUESTION_FOLLOWUP)) answer = answer.slice(0, -QUESTION_FOLLOWUP.length).trimEnd();
+  const answer = rawReply.replace(/\[(ADVANCE_TO_NEXT_TOPIC|END_ACTIVITY|ALL_TOPICS_DONE)\]/g, '').trim();
+  // Ignore closing quotation marks / Markdown decoration only for the ending check.
+  // Keep the actual model answer unchanged, including its own final question.
+  const endsWithQuestion = /[？?][\s”’"'」』）)\]】*_`~]*$/u.test(answer);
+  if (endsWithQuestion) return answer;
   return answer ? `${answer}\n\n${QUESTION_FOLLOWUP}` : QUESTION_FOLLOWUP;
 }

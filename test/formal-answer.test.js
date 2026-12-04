@@ -14,7 +14,7 @@ test('正式问答保留主题背景和真实对话角色，不添加好奇心�
 test('完整保留长回答，只添加一次指定结尾；空回复仍报错', () => {
   const long = '自然回答。'.repeat(500);
   assert.equal(finishFormalAnswer(long), long + '\n\n' + QUESTION_FOLLOWUP);
-  assert.equal(finishFormalAnswer('回答。\n' + QUESTION_FOLLOWUP), '回答。\n\n' + QUESTION_FOLLOWUP);
+  assert.equal(finishFormalAnswer('回答。\n' + QUESTION_FOLLOWUP), '回答。\n' + QUESTION_FOLLOWUP);
   assert.throws(() => finishFormalAnswer('  '));
 });
 
@@ -32,4 +32,17 @@ test('AI服务端主题介绍和转写提示使用新材料，姓名后共用主
   assert.match(server, /主题 2：烟雾瀑布/);
   assert.match(server, /主题词包括：戳不破的泡泡、烟雾瀑布/);
   assert.match(server, /childName}你好！.*buildTopicListReply/);
+});
+
+test('末句是中文或英文问句时保留原文，包括引号和Markdown结尾', () => {
+  for (const answer of ['你觉得为什么会这样？', 'What do you think?', '泡泡有一层液膜。你注意到什么？', '你可以问：“为什么会这样？”', '**你觉得呢？**', '你觉得呢？\n']) {
+    assert.equal(finishFormalAnswer(answer), answer.trim());
+  }
+});
+test('前文有问句但最后是陈述时仍追加；已有固定结尾不重复追加', () => {
+  const answer = '为什么呢？这与液膜有关。';
+  assert.equal(finishFormalAnswer(answer), answer + '\n\n' + QUESTION_FOLLOWUP);
+  assert.equal(finishFormalAnswer(QUESTION_FOLLOWUP), QUESTION_FOLLOWUP);
+  assert.equal(finishFormalAnswer(finishFormalAnswer(answer)), finishFormalAnswer(answer));
+  assert.equal(finishFormalAnswer('你觉得呢？[END_ACTIVITY]'), '你觉得呢？');
 });
