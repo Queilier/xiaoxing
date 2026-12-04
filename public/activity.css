@@ -333,4 +333,7 @@
 
       .chat-box { height: 50vh; }
     }
-  
+
+.speech-waiting::after{content:'● ● ●';display:inline-block;margin-left:10px;color:#7ba5b9;animation:speech-pulse 1.4s ease-in-out infinite}
+@keyframes speech-pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.speech-waiting::after{animation:none}}

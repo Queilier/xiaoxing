@@ -348,6 +348,7 @@ app.post("/api/warmup", async (req, res) => {
 });
 
 app.post("/api/chat", async (req, res) => {
+  const chatStartedAt = Date.now();
   try {
     const { childId, currentTopic, userQuestion, conversationHistory, state } = req.body;
 
@@ -389,6 +390,7 @@ app.post("/api/chat", async (req, res) => {
     // detect child-ID mismatches reliably.
     result.nextState.childId = childId;
 
+    res.setHeader("Server-Timing", `chat;dur=${Date.now() - chatStartedAt}`);
     res.json({ ok: true, reply: result.reply, nextState: result.nextState });
   } catch (error) {
     console.error("/api/chat error:", error);
@@ -471,6 +473,7 @@ app.post("/api/tts", async (req, res) => {
       return res.status(503).json({ error: "TTS_PROVIDER 只支持 doubao 或 openai。" });
     }
     console.info(`${TTS_PROVIDER} TTS succeeded in ${Date.now() - startedAt}ms (${audioBuffer.length} bytes)`);
+    res.setHeader("Server-Timing", `tts;dur=${Date.now() - startedAt}`);
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Cache-Control", "no-store");
     res.send(audioBuffer);

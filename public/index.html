@@ -10,6 +10,7 @@
 <script src="/vendor/marked.umd.js"></script>
 <script src="/reply-format.js"></script>
 <link rel="stylesheet" href="/reply-format.css">
+<script src="/speech-coordinator.js"></script>
 </head>
 
 <body>
@@ -91,7 +92,7 @@
 
     function selectVideoTopic(topic) {
       const state = window.experimentData?.experimentState;
-      if (state && ["waiting_video_done", "qa"].includes(state.phase)) {
+      if (state && ["choosing_topic", "waiting_video_done", "qa"].includes(state.phase)) {
         document.getElementById("userInput").value = topic;
         sendMessage("topic_video");
       }
@@ -100,6 +101,7 @@
     function replayTopicVideo() {
       const video = document.getElementById("topicVideo");
       if (!video.src || video.hidden) return;
+      cancelPendingSpeech();
       video.currentTime = 0;
       video.play().catch(() => {});
     }
@@ -132,6 +134,7 @@
       title.hidden = false;
       caption.innerHTML = "可以随时暂停，或点“从头重播视频”。" + discussionCaption;
       if (video.dataset.topic !== topic) {
+        cancelPendingSpeech();
         video.pause();
         video.dataset.topic = topic;
         video.src = VIDEO_SOURCES[topic];
@@ -147,7 +150,8 @@
         const state = window.experimentData?.experimentState;
         if (state?.phase !== "waiting_video_done") return;
         document.getElementById("userInput").value = "视频看完了";
-        sendMessage("video_ended");
+        if (isSending) pendingVideoEnded = true;
+        else sendMessage("video_ended");
       });
       video.addEventListener("error", () => {
         const placeholder = document.getElementById("videoPlaceholder");
@@ -468,17 +472,41 @@
       });
     }
 
-    async function speakAssistantReply(replyText, successStatus = "小星已经回复啦。你可以继续按住按钮说话。") {
+    let pendingVideoEnded = false;
+    let messageSequence = 0;
+    let revealPendingReply = null;
+    let speechCoordinator = null;
+    let speechGeneration = 0;
+    function speechStatus(text, waiting = false) {
+      const status = document.getElementById('status');
+      status.innerText = text;
+      status.classList?.toggle('speech-waiting', waiting);
+    }
+    function cancelPendingSpeech() {
+      speechGeneration++;
+      revealPendingReply?.(); revealPendingReply = null;
+      speechCoordinator?.cancel();
+      speechStatus('可以继续交流，或观看科学视频。', false);
+    }
+    async function speakAssistantReply(replyText, successStatus = "小星已经回复啦。你可以继续按住按钮说话。", revealWhenPlaying = false) {
+      let displayed = !revealWhenPlaying;
+      const show = () => { if (!displayed) { addMessage("assistant", replyText); displayed = true; } };
+      if (revealWhenPlaying && typeof revealPendingReply !== 'undefined') revealPendingReply = show;
+      const generation = typeof speechGeneration === 'undefined' ? 0 : speechGeneration;
       try {
         document.getElementById("status").innerText =
-          "小星正在生成语音……";
+          "小星正在准备回答…";
+        document.getElementById("status").classList?.add("speech-waiting");
 
-        await playTTS(replyText);
+        await playTTS(replyText, { onStart: show });
+        if (typeof speechGeneration !== 'undefined' && generation !== speechGeneration) { show(); return; }
         showTTSReplayButton(replyText, "如果没有听到小星的声音，可以点这里再听一次。");
 
-        document.getElementById("status").innerText =
-          successStatus;
+        if (typeof speechCoordinator === 'undefined' || !speechCoordinator) document.getElementById("status").innerText = successStatus;
       } catch (ttsError) {
+        show();
+        if (typeof speechGeneration !== 'undefined' && generation !== speechGeneration) return;
+        document.getElementById("status").classList?.remove("speech-waiting");
         console.error("TTS 播放失败：", ttsError);
         const ttsDetail = String(ttsError?.message || "").slice(0, 220);
         window.experimentData.errors.push({
@@ -514,6 +542,7 @@
         // 点击时激活音频，再使用与正常回复相同的豆包语音播放流程。
         await unlockAudio();
         const chatBox = document.getElementById("chatBox");
+        let openingNeedsDisplay = false;
         ensureParticipantSession(participantId);
 
         if (chatBox.children.length === 0) {
@@ -522,7 +551,7 @@
           } else {
             const greeting =
               "小朋友你好！让我们一起来进行科学探索吧！你准备好开始了吗～如果你准备好了，可以和我说‘准备好了’！";
-            addMessage("assistant", greeting);
+            openingNeedsDisplay = true;
             window.experimentData.chatHistory.push({
               role: "assistant", text: greeting, t: new Date().toISOString(),
             });
@@ -538,7 +567,7 @@
         if (window.experimentData.experimentState.phase === "waiting_ready" &&
             history.length === 1 && history[0].role === "assistant") {
           await speakAssistantReply(history[0].text,
-            "小星说完啦！按住“按住说话”，告诉小星你准备好了吧。");
+            "小星说完啦！按住“按住说话”，告诉小星你准备好了吧。", openingNeedsDisplay);
         } else {
           document.getElementById("status").innerText =
             "当前被试编号：" + participantId + "。现在可以开始和小星聊天啦。";
@@ -575,6 +604,7 @@
       }
       if (isHoldingToTalk) return;
 
+      cancelPendingSpeech();
       isHoldingToTalk = true;
       isRecognitionRunning = true;
       voiceMessageHandled = false;
@@ -725,6 +755,7 @@
     }
 
     async function fetchTTSAudioUrl(text) {
+      const ttsRequested = performance.now();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
       try {
@@ -745,6 +776,7 @@
         }
 
         const audioBlob = await ttsResponse.blob();
+        recordEvent('tts_audio_received', { milliseconds: performance.now() - ttsRequested, serverTiming: ttsResponse.headers.get('Server-Timing') });
         if (!audioBlob || audioBlob.size < 1000) {
           throw new Error("TTS 返回的音频太小，可能没有成功生成声音");
         }
@@ -781,6 +813,7 @@
       btn.className = "tts-replay-button";
       btn.innerText = "再听一次小星的话";
       btn.onclick = async function () {
+        const replayGeneration = speechGeneration;
         btn.disabled = true;
         btn.innerText = lastTTSReplayUrl ? "正在播放……" : "正在重新生成语音……";
         try {
@@ -789,18 +822,18 @@
             unlockAudio();
             document.getElementById("status").innerText = "正在重新生成小星的语音……";
             const prepared = await fetchTTSAudioUrl(text);
+            if (replayGeneration !== speechGeneration) { URL.revokeObjectURL(prepared.url); return; }
             lastTTSReplayUrl = prepared.url;
             lastTTSReplayBlobSize = prepared.size;
             lastTTSReplayText = text;
           }
-          document.getElementById("status").innerText = "小星正在说话……";
+          if (replayGeneration !== speechGeneration) return;
           await playPreparedTTS(lastTTSReplayUrl, {
             text: lastTTSReplayText,
             manual: true,
             size: lastTTSReplayBlobSize,
           });
-          document.getElementById("status").innerText =
-            "小星已经回复啦。你可以继续按住按钮说话。";
+
           hint.innerText = "语音已准备好，可以再次播放。";
           btn.innerText = "再播放一次小星语音";
         } catch (error) {
@@ -873,57 +906,15 @@
         document.body.appendChild(globalTTSAudio);
       }
 
-      try {
-        globalTTSAudio.pause();
-        globalTTSAudio.currentTime = 0;
-      } catch {}
-
-      globalTTSAudio.src = audioUrl;
       globalTTSAudio.muted = false;
       globalTTSAudio.volume = 1;
-      globalTTSAudio.load();
-
-      isTTSPlaying = true;
-      const voiceButton = document.getElementById("holdToTalkButton");
-      if (voiceButton) voiceButton.disabled = true;
-
-      try {
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => {
-            reject(new Error("浏览器未能启动语音播放，请点“再听一次”重试。"));
-          }, 10000);
-          globalTTSAudio.play().then(resolve, reject).finally(() => clearTimeout(timer));
-        });
-        recordEvent("tts_play", {
-          text,
-          childId: getParticipantId(),
-          size,
-          manual,
-        });
-
-        // 依据音频时长等待结束，保留超时以免按钮卡住。
-        const audioDuration = Number.isFinite(globalTTSAudio.duration) ? globalTTSAudio.duration : 0;
-        const finishTimeout = Math.min(90000, Math.max(30000, audioDuration * 1000 + 10000));
-        const result = await waitForAudioFinish(globalTTSAudio, finishTimeout);
-        recordEvent("tts_finish", {
-          text,
-          childId: getParticipantId(),
-          manual,
-          result,
-          duration: globalTTSAudio.duration || null,
-          currentTime: globalTTSAudio.currentTime || null,
-        });
-      } finally {
-        try {
-          globalTTSAudio.pause();
-          if (globalTTSAudio.error) globalTTSAudio.currentTime = 0;
-        } catch {}
-        isTTSPlaying = false;
-        if (voiceButton) voiceButton.disabled = false;
-      }
+      if (!speechCoordinator) speechCoordinator = new XiaoxingSpeechCoordinator(globalTTSAudio, document.getElementById('topicVideo'), speechStatus, recordEvent);
+      await speechCoordinator.play(audioUrl, { show: options.onStart });
+      recordEvent('tts_ready_or_started', { text, size, manual });
     }
 
     async function playTTS(text, options = {}) {
+      const generation = speechGeneration;
       const manual = Boolean(options.manual);
       if (!manual) {
         removeTTSReplayButton();
@@ -933,12 +924,15 @@
       // 先生成并缓存音频；生成失败时，重播按钮允许重新请求。
       if (!lastTTSReplayUrl || lastTTSReplayText !== text) {
         const prepared = await fetchTTSAudioUrl(text);
+        if (generation !== speechGeneration) { URL.revokeObjectURL(prepared.url); options.onStart?.(); return; }
         lastTTSReplayUrl = prepared.url;
         lastTTSReplayBlobSize = prepared.size;
         lastTTSReplayText = text;
       }
 
+      if (generation !== speechGeneration) { options.onStart?.(); return; }
       await playPreparedTTS(lastTTSReplayUrl, {
+        onStart: options.onStart,
         text,
         manual,
         size: lastTTSReplayBlobSize,
@@ -965,6 +959,10 @@
 
       if (!userText) return;
 
+      cancelPendingSpeech();
+      const sequence = ++messageSequence;
+      const requestStarted = performance.now();
+      recordEvent('chat_request_started', { monotonicTime: requestStarted });
       isSending = true;
 
       // record user message
@@ -974,7 +972,7 @@
       addMessage("user", userText);
       input.value = "";
 
-      document.getElementById("status").innerText = "小星正在想一想……";
+      speechStatus("小星正在准备回答…", true);
       const priorChatHistory = window.experimentData.chatHistory.slice(0, -1);
 
       try {
@@ -1003,6 +1001,7 @@
           throw new Error(chatData.error || "AI 回复失败");
         }
 
+        recordEvent('chat_response_ready', { milliseconds: performance.now() - requestStarted, serverTiming: chatResponse.headers.get('Server-Timing') });
         const replyText = sanitizeReplyText(chatData.reply || "小星暂时无法回复，请稍后再试。");
 
         if (chatData.ok === false) {
@@ -1026,11 +1025,11 @@
         window.experimentData.responses.push({ text: replyText, t: new Date().toISOString() });
         saveExperimentData();
 
-        addMessage("assistant", replyText);
-
-        await speakAssistantReply(replyText);
+        isSending = false;
+        await speakAssistantReply(replyText, undefined, true);
       } catch (error) {
         console.error(error);
+        document.getElementById('status').classList?.remove('speech-waiting');
         const fallbackReply = "小星暂时无法回复，请稍后再试。";
         addMessage("assistant", fallbackReply);
         document.getElementById("status").innerText =
@@ -1044,11 +1043,20 @@
         });
         saveExperimentData();
       } finally {
+        if (sequence !== messageSequence) return;
         isSending = false;
+        if (pendingVideoEnded) {
+          pendingVideoEnded = false;
+          if (document.getElementById('topicVideo').ended && window.experimentData.experimentState.phase === 'waiting_video_done') {
+            document.getElementById('userInput').value = '视频看完了';
+            void sendMessage('video_ended');
+          }
+        }
       }
     }
 
     async function resetChat() {
+      cancelPendingSpeech();
       try {
         // ask backend for cleared nextState (not strictly necessary but keeps parity)
         const res = await fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" } });

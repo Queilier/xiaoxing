@@ -23,7 +23,7 @@ function createPage({ id = "001", history = [], phase = "waiting_ready", play } 
     ensureParticipantSession() {}, syncExperimentState() {}, saveExperimentData() {}, recordEvent() {},
     addMessage: (role, text) => chatBox.children.push({ role, text }),
     renderSavedHistory: () => chatBox.children.push(...data.chatHistory),
-    playTTS: async (text) => { played.push(text); if (play) await play(); },
+    playTTS: async (text, options = {}) => { played.push(text); if (play) await play(); options.onStart?.(); },
     showTTSReplayButton: (text, reason) => replay.push({ text, reason }),
   };
   vm.createContext(context);
