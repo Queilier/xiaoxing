@@ -96,7 +96,15 @@
     .video-topic-button.active { background: #dff4df; }
 
     #replayVideoButton {
-      display: block;
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-self: center;
+      align-items: center;
+      justify-content: center;
+      height: auto;
+      min-height: 44px;
+      line-height: 1.4;
+      white-space: nowrap;
       width: fit-content;
       max-width: 100%;
       margin: 14px auto 0;
