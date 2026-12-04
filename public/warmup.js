@@ -14,7 +14,8 @@ function recordError(source, error) { errors.push({ t: new Date().toISOString(),
 function message(role, text, speaker) {
   const bubble = document.createElement('div'); bubble.className = 'message' + (role === 'user' ? ' user' : '');
   if (role === 'user') { const label = document.createElement('span'); label.className = 'speaker'; label.textContent = '家长 / 小朋友'; bubble.append(label); }
-  bubble.append(document.createTextNode(text)); $('chat').append(bubble); $('chat').scrollTop = $('chat').scrollHeight;
+  if (role === 'assistant' && window.XiaoxingReplyFormat) { bubble.innerHTML = window.XiaoxingReplyFormat.render(text); bubble.classList.add('markdown-reply'); }
+  else bubble.append(document.createTextNode(text)); $('chat').append(bubble); $('chat').scrollTop = $('chat').scrollHeight;
 }
 function setBusy(value) { busy = value; for (const id of ['send', 'hold', 'replay']) $(id).disabled = value; }
 async function request(url, options) {

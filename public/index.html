@@ -7,6 +7,9 @@
 
   <link rel="stylesheet" href="/activity.css">
 <script src="/cloud-recording-client.js" defer></script>
+<script src="/vendor/marked.umd.js"></script>
+<script src="/reply-format.js"></script>
+<link rel="stylesheet" href="/reply-format.css">
 </head>
 
 <body>
@@ -413,7 +416,10 @@
       const div = document.createElement("div");
 
       div.className = "message " + role;
-      div.innerText = text;
+      if (role === "assistant" && window.XiaoxingReplyFormat) {
+        div.innerHTML = window.XiaoxingReplyFormat.render(text);
+        div.classList.add('markdown-reply');
+      } else div.innerText = text;
 
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;

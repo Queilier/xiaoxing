@@ -1,3 +1,4 @@
+import { markdownToPlainText } from './reply-format.js';
 import express from "express";
 import { buildFormalMessages, finishFormalAnswer } from "./formal-answer.js";
 import { installCloudRecording } from "./cloud-recording.js";
@@ -446,7 +447,8 @@ app.post(
 app.post("/api/tts", async (req, res) => {
   const startedAt = Date.now();
   try {
-    const text = req.body.text;
+    const originalText = req.body.text;
+    const text = typeof originalText === "string" ? markdownToPlainText(originalText) : originalText;
 
     if (!text || typeof text !== "string") {
       return res.status(400).json({ error: "text 不能为空" });
