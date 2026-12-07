@@ -26,18 +26,15 @@ export function installCloudRecording(app) {
     if (!enabled) return res.status(503).json({ error: '云端记录尚未配置' });
     if (req.body?.consent !== true) return res.status(400).json({ error: '需要家长同意' });
     const id = randomUUID();
-    try {
-      await upload(id, 'consent.json', JSON.stringify({ consentAt: new Date().toISOString(), version: 1 }), 'application/json');
-      res.json({ token: `${id}.${sign(id)}` });
-    } catch { res.status(503).json({ error: '无法连接云端存储' }); }
+    res.json({ token: `${id}.${sign(id)}` });
   });
-  app.post('/api/recording/upload', express.raw({ type: () => true, limit: '50mb' }), async (req, res) => {
+  app.post('/api/recording/upload', express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
     const id = session(req);
     if (!id) return res.status(401).json({ error: '记录会话无效' });
     const name = req.get('X-Recording-File') || '';
-    if (!/^[a-f0-9-]{36}\.(json|webm|mp4|mp3|wav|zip)$/.test(name) || !Buffer.isBuffer(req.body)) return res.sendStatus(400);
+    if (!/^[a-f0-9-]{36}\.(json)$/.test(name) || !Buffer.isBuffer(req.body)) return res.sendStatus(400);
     const type = req.get('Content-Type') || '';
-    if (!/^(audio\/|application\/(json|zip))/.test(type)) return res.sendStatus(415);
+    if (type.split(';')[0] !== 'application/json') return res.sendStatus(415);
     try { await upload(id, name, req.body, type); res.json({ saved: true }); }
     catch { res.status(503).json({ error: '云端保存失败' }); }
   });
