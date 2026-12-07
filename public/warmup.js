@@ -50,7 +50,7 @@ async function playReply(text) {
   }
   catch (error) { recordError('audio_play', error); $('status').textContent = '文字回复准备好啦，点“再听一次小星的话”播放声音。'; }
 }
-audio.addEventListener('ended', () => { $('status').textContent = '熟悉按钮后，可以点击最下方的“正式开始”。'; });
+audio.addEventListener('ended', () => { $('status').textContent = '小星说完啦。'; });
 audio.addEventListener('error', () => { recordError('audio_play', new Error('音频播放失败'));  $('status').textContent = '声音播放失败，可以点“再听一次”重试。'; });
 async function ask(text, via = 'text') {
   if (busy || !text.trim()) return;
