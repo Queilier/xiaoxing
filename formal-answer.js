@@ -1,6 +1,6 @@
 import { markdownToPlainText } from './reply-format.js';
 import { VIDEO_MATERIALS } from './video-materials.js';
-export const QUESTION_FOLLOWUP = '你还有什么好奇的地方嘛？';
+export const QUESTION_FOLLOWUP = '你还有什么想说的吗？';
 
 export function buildFormalMessages(systemPrompt, currentTopic, question, history = []) {
   return [
