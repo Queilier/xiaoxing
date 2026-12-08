@@ -346,10 +346,8 @@
 .ai-interaction-card .tts-replay-area { flex-shrink: 0; }
 .ai-interaction-card .participation-note {
   box-sizing: border-box;
-  height: 216px;
-  overflow-y: auto;
   margin: 10px 0 12px;
-  padding: 12px 16px;
+  padding: 10px 16px;
   border-radius: 16px;
   background: #f3f9fd;
   color: #263238;
@@ -358,7 +356,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.ai-interaction-card .participation-note p { margin: 0 0 8px; }
+.ai-interaction-card .participation-note p { margin: 0 0 6px; }
 .ai-interaction-card .participation-note p:last-child { margin-bottom: 0; }
 .ai-interaction-card .subtitle { margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
 .ai-interaction-card .chat-setup-row { gap: 10px; }
@@ -372,6 +370,6 @@
 .ai-interaction-card .status { font-size: 14px; line-height: 1.5; color: #718590; }
 .ai-interaction-card .status:empty { margin-top: 0; }
 @media (max-width: 700px) {
-  .ai-interaction-card .participation-note { height: 240px; padding: 12px 14px; }
+  .ai-interaction-card .participation-note { padding: 10px 14px; }
   .ai-interaction-card .controls input { min-width: 0; width: 100%; box-sizing: border-box; }
 }
