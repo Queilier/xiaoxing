@@ -6,6 +6,8 @@
   <title>小星科学探索</title>
 
   <link rel="stylesheet" href="/activity.css">
+<link rel="stylesheet" href="/finish-confirm.css">
+<script src="/finish-confirm.js"></script>
 <script src="/cloud-recording-client.js" defer></script>
 <script src="/vendor/marked.umd.js"></script>
 <script src="/reply-format.js"></script>
@@ -302,6 +304,7 @@
     let isRecognitionRunning = false;
     let voiceMessageHandled = false;
     let isSending = false;
+    let pendingAudioLoads = 0;
     let audioUnlocked = false;
     let currentAudio = null;
     let globalTTSAudio = null;
@@ -793,6 +796,7 @@
     }
 
     async function fetchTTSAudioUrl(text) {
+      pendingAudioLoads++;
       const ttsRequested = performance.now();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
@@ -831,6 +835,7 @@
         throw error;
       } finally {
         clearTimeout(timeout);
+        pendingAudioLoads--;
       }
     }
 
@@ -1097,6 +1102,20 @@
       clearWaitingReply();
       cancelPendingSpeech();
     });
+
+    // The shared finish dialog waits for active work; cancellation never calls this.
+    window.XiaoxingFormalLifecycle = {
+      finishBlockedReason() {
+        if (isHoldingToTalk) return '请先选择“继续讨论”，松开说话按钮并等待本次回复完成后再结束。';
+        if (isRecognitionRunning || isSending || pendingAudioLoads > 0) return '正在处理本次语音或回答，请稍等完成后再确认结束。';
+        return '';
+      },
+      stopPlayback() {
+        cancelPendingSpeech();
+        window.XiaoxingTopicPlayer.get(document.getElementById('topicVideo')).pause();
+        globalTTSAudio?.pause();
+      }
+    };
 
     async function resetChat() {
       messageSequence++;

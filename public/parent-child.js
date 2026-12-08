@@ -84,6 +84,9 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
   replay.onclick = () => { rememberPlayed(); if (video.error) video.load(); video.currentTime = 0; video.play().catch(() => { videoStatus.textContent = '请点击视频播放按钮。'; }); void log('video_replay', { topic }); };
   finish.onclick = async () => {
     if (window.experimentData.completedTopics.length !== topics.length) return;
-    finish.disabled = true; video.pause(); await log('activity_complete'); host.finish();
+    const ended = await host.finish(async () => {
+      finish.disabled = true; video.pause(); await log('activity_complete');
+    });
+    if (!ended) updateFinish();
   };
 })();

@@ -170,7 +170,7 @@
     participant: () => current?.document.participant || '',
     condition: () => current?.document.conditionCode,
     record: data => active ? record(data) : Promise.resolve(),
-    finish: () => stop.click(),
+    finish: requestFinish,
     async openActivity() {
       while (pending) await new Promise(resolve => setTimeout(resolve, 50));
       snapshotMessages(); await writes; if (current) await persist();
@@ -346,7 +346,27 @@
       if (guided) showConditionStep(0);
     } catch (error) { start.disabled = false; say(error.message); }
   };
-  stop.onclick = async () => {
+  let finishConfirmation = null;
+  function requestFinish(onConfirmed) {
+    if (finishConfirmation) return finishConfirmation;
+    if (!active || finishing) return Promise.resolve(false);
+    const activity = document.getElementById('formal-activity-frame')?.contentWindow;
+    finishConfirmation = (async () => {
+      try {
+        const confirmed = await window.XiaoxingFinishConfirm.ask(() => activity?.XiaoxingFormalLifecycle?.finishBlockedReason() || '');
+        if (!confirmed || !active) return false;
+        activity?.XiaoxingFormalLifecycle?.stopPlayback();
+        if (typeof onConfirmed === 'function') await onConfirmed();
+        return await finishSession();
+      } catch (error) {
+        say('暂时无法结束，请重试；记录已保留。');
+        return false;
+      } finally { finishConfirmation = null; }
+    })();
+    return finishConfirmation;
+  }
+  stop.onclick = () => requestFinish();
+  async function finishSession() {
     if (!active) return;
     finishRequested = true; active = false; finishing = true; stop.disabled = true;
     if (guided) { panel.hidden = false; input.hidden = true; start.hidden = true; stop.hidden = true; const frame = document.getElementById('formal-activity-frame'); if (frame) frame.style.display = 'none'; }
@@ -358,9 +378,9 @@
       snapshotMessages();
       current.document.endedAt = new Date().toISOString(); current.ready = true;
       await record({ kind: 'session_end', page: activity.location.pathname }); await writes;
-      finishing = false; await flush(); start.disabled = false; input.disabled = false;
-    } catch { finishing = false; active = true; stop.disabled = false; stop.hidden = false; say('整理失败，请再次点击结束保存；请勿关闭页面。'); }
-  };
+      finishing = false; await flush(); start.disabled = false; input.disabled = false; return true;
+    } catch { finishing = false; active = true; stop.disabled = false; stop.hidden = false; say('整理失败，请再次点击结束保存；请勿关闭页面。'); return false; }
+  }
   async function restore() {
     try {
       const rows = await store('readonly', s => s.getAll());
