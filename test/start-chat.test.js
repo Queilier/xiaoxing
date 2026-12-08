@@ -21,7 +21,13 @@ function createPage({ id = "001", history = [], phase = "waiting_ready", play } 
     getParticipantId: () => id,
     unlockAudio: async () => {},
     ensureParticipantSession() {}, syncExperimentState() {}, saveExperimentData() {}, recordEvent() {},
-    addMessage: (role, text) => chatBox.children.push({ role, text }),
+    waitingReplyBubble: null,
+    showWaitingReply: () => { const bubble = {}; chatBox.children.push(bubble); return bubble; },
+    speechStatus: (text) => { status.innerText = text; },
+    addMessage: (role, text, target) => {
+      if (target) Object.assign(target, { role, text });
+      else chatBox.children.push({ role, text });
+    },
     renderSavedHistory: () => chatBox.children.push(...data.chatHistory),
     playTTS: async (text, options = {}) => { played.push(text); if (play) await play(); options.onStart?.(); },
     showTTSReplayButton: (text, reason) => replay.push({ text, reason }),

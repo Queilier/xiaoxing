@@ -423,18 +423,35 @@
   }
     }
 
-    function addMessage(role, text) {
+    function addMessage(role, text, target = null) {
       const chatBox = document.getElementById("chatBox");
-      const div = document.createElement("div");
+      const div = target || document.createElement("div");
 
+      div.removeAttribute("role");
       div.className = "message " + role;
       if (role === "assistant" && window.XiaoxingReplyFormat) {
         div.innerHTML = window.XiaoxingReplyFormat.render(text);
         div.classList.add('markdown-reply');
       } else div.innerText = text;
 
-      chatBox.appendChild(div);
+      if (!target) chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    // Presentation only: never added to experimentData or sent to the model/TTS.
+    let waitingReplyBubble = null;
+    function showWaitingReply() {
+      if (waitingReplyBubble) return waitingReplyBubble;
+      const bubble = addMessage("assistant", "小星正在准备回答…");
+      bubble.classList.add("reply-waiting");
+      bubble.setAttribute("role", "status");
+      waitingReplyBubble = bubble;
+      return bubble;
+    }
+    function clearWaitingReply() {
+      waitingReplyBubble?.remove();
+      waitingReplyBubble = null;
     }
 
     function sanitizeReplyText(text) {
@@ -487,24 +504,31 @@
     let speechGeneration = 0;
     function speechStatus(text, waiting = false) {
       const status = document.getElementById('status');
-      status.innerText = text;
-      status.classList?.toggle('speech-waiting', waiting);
+      const inBubble = Boolean(waitingReplyBubble);
+      status.innerText = waiting && inBubble ? '' : text;
+      status.classList?.toggle('speech-waiting', waiting && !inBubble);
     }
     function cancelPendingSpeech() {
       speechGeneration++;
       revealPendingReply?.(); revealPendingReply = null;
       speechCoordinator?.cancel();
+      clearWaitingReply();
       speechStatus('可以继续交流，或观看科学视频。', false);
     }
     async function speakAssistantReply(replyText, successStatus = "小星已经回复啦。你可以继续按住按钮说话。", revealWhenPlaying = false) {
       let displayed = !revealWhenPlaying;
-      const show = () => { if (!displayed) { addMessage("assistant", replyText); displayed = true; } };
+      const bubble = revealWhenPlaying ? showWaitingReply() : null;
+      const show = () => {
+        if (!displayed) {
+          addMessage("assistant", replyText, bubble);
+          if (waitingReplyBubble === bubble) waitingReplyBubble = null;
+          displayed = true;
+        }
+      };
       if (revealWhenPlaying && typeof revealPendingReply !== 'undefined') revealPendingReply = show;
       const generation = typeof speechGeneration === 'undefined' ? 0 : speechGeneration;
       try {
-        document.getElementById("status").innerText =
-          "小星正在准备回答…";
-        document.getElementById("status").classList?.add("speech-waiting");
+        speechStatus("小星正在准备回答…", true);
 
         await playTTS(replyText, { onStart: show });
         if (typeof speechGeneration !== 'undefined' && generation !== speechGeneration) { show(); return; }
@@ -980,6 +1004,7 @@
       addMessage("user", userText);
       input.value = "";
 
+      showWaitingReply();
       speechStatus("小星正在准备回答…", true);
       const priorChatHistory = window.experimentData.chatHistory.slice(0, -1).filter(item => !item.phase || item.phase === 'formal');
 
@@ -1009,6 +1034,7 @@
           throw new Error(chatData.error || "AI 回复失败");
         }
 
+        if (sequence !== messageSequence) return;
         recordEvent('chat_response_ready', { milliseconds: performance.now() - requestStarted, serverTiming: chatResponse.headers.get('Server-Timing') });
         const replyText = sanitizeReplyText(chatData.reply || "小星暂时无法回复，请稍后再试。");
 
@@ -1036,6 +1062,8 @@
         isSending = false;
         await speakAssistantReply(replyText, undefined, true);
       } catch (error) {
+        if (sequence !== messageSequence) return;
+        clearWaitingReply();
         console.error(error);
         document.getElementById('status').classList?.remove('speech-waiting');
         const fallbackReply = "小星暂时无法回复，请稍后再试。";
@@ -1063,7 +1091,16 @@
       }
     }
 
+    window.addEventListener('pagehide', () => {
+      messageSequence++;
+      revealPendingReply = null;
+      clearWaitingReply();
+      cancelPendingSpeech();
+    });
+
     async function resetChat() {
+      messageSequence++;
+      pendingVideoEnded = false;
       cancelPendingSpeech();
       try {
         // ask backend for cleared nextState (not strictly necessary but keeps parity)
