@@ -76,7 +76,8 @@ test("开场生成或播放失败时仍可重试，开始按钮不会卡住", as
   const page = createPage({ play: () => { throw new Error("测试语音失败"); } });
   await page.context.startChat();
   assert.equal(page.data.errors.length, 1);
-  assert.match(page.status.innerText, /测试语音失败/);
+  assert.match(page.status.innerText, /语音生成或播放失败，请重试/);
+  assert.match(page.data.errors[0].message, /测试语音失败/);
   assert.equal(page.replay[0].text, greeting);
   assert.equal(page.button.disabled, false);
   assert.equal(page.context.isSending, false);

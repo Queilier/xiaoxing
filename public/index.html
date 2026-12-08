@@ -74,10 +74,10 @@
         <button id="downloadDataBtn" onclick="downloadData()">下载数据</button>
       </div>
 
-      <div id="status" class="status">
-        请先输入被试编号，然后点击“开始探索”。
+      <div class="speech-footer">
+        <div id="status" class="status" role="status"></div>
+        <div id="ttsReplayArea" class="tts-replay-area"></div>
       </div>
-      <div id="ttsReplayArea" class="tts-replay-area"></div>
     </div>
     </div>
   </div>
@@ -554,7 +554,7 @@
             : "小星刚才没有成功播放声音，可以点这里再试一次。"
         );
         document.getElementById("status").innerText =
-          `小星已经回复啦，但语音生成或播放失败${ttsDetail ? `：${ttsDetail}` : ""}。你可以点播放按钮，或者继续按住按钮说话。`;
+          "语音生成或播放失败，请重试。";
       }
     }
 
@@ -834,20 +834,15 @@
       lastTTSReplayText = text;
       area.innerHTML = "";
 
-      const hint = document.createElement("div");
-      hint.style.color = "#607d8b";
-      hint.style.fontSize = "14px";
-      hint.style.marginBottom = "6px";
-      hint.innerText = reason || "如果刚刚没有听到小星的声音，可以点下面按钮再播放一次。";
-
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tts-replay-button";
-      btn.innerText = "再听一次小星的话";
+      btn.innerText = lastTTSReplayUrl ? "再听一次" : "重试语音";
+      btn.setAttribute("aria-label", lastTTSReplayUrl ? "再听一次小星的回答" : "重试生成小星的语音");
       btn.onclick = async function () {
         const replayGeneration = speechGeneration;
         btn.disabled = true;
-        btn.innerText = lastTTSReplayUrl ? "正在播放……" : "正在重新生成语音……";
+        btn.innerText = lastTTSReplayUrl ? "播放中…" : "准备中…";
         try {
           if (!lastTTSReplayUrl) {
             // 在点击手势中解锁声音，再重新请求此前生成失败的音频。
@@ -866,23 +861,21 @@
             size: lastTTSReplayBlobSize,
           });
 
-          hint.innerText = "语音已准备好，可以再次播放。";
-          btn.innerText = "再播放一次小星语音";
+
         } catch (error) {
           console.error("手动播放 TTS 失败：", error);
-          btn.innerText = "重试小星语音";
           document.getElementById("status").innerText =
-            `语音重试失败：${String(error.message || "未知错误").slice(0, 220)}`;
+            "语音播放失败，请重试。";
           recordEvent("tts_manual_play_failed", {
             message: error.message,
             childId: getParticipantId(),
           });
         } finally {
           btn.disabled = false;
+          btn.innerText = lastTTSReplayUrl ? "再听一次" : "重试语音";
         }
       };
 
-      area.appendChild(hint);
       area.appendChild(btn);
     }
 
