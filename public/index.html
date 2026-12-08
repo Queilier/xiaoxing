@@ -173,6 +173,14 @@
 
     function saveExperimentData() {
       try {
+        const data = window.experimentData;
+        if (data?.chatHistory) {
+          let condition = data.condition;
+          try { condition = window.parent.XiaoxingRecording?.condition() || condition; } catch {}
+          data.chatHistory = data.chatHistory.filter(item => item.phase !== 'warmup').map(item => ({ ...item, phase: 'formal', family_id: data.childId, condition,
+            topic: Object.prototype.hasOwnProperty.call(item, 'topic') ? item.topic : data.experimentState?.currentTopic || null,
+            timestamp: item.timestamp || item.t }));
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(window.experimentData || {}));
         return true;
       } catch (e) {
@@ -973,7 +981,7 @@
       input.value = "";
 
       speechStatus("小星正在准备回答…", true);
-      const priorChatHistory = window.experimentData.chatHistory.slice(0, -1);
+      const priorChatHistory = window.experimentData.chatHistory.slice(0, -1).filter(item => !item.phase || item.phase === 'formal');
 
       try {
         const chatResponse = await fetch("/api/chat", {

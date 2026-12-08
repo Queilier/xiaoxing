@@ -6,7 +6,7 @@ export function buildFormalMessages(systemPrompt, currentTopic, question, histor
   return [
     { role: 'system', content: systemPrompt.trim() + (currentTopic ? `\n当前视频主题：${currentTopic}` : '') + (VIDEO_MATERIALS[currentTopic] ? `\n视频背景资料（用于理解提问，按需参考，不必主动复述）：\n${VIDEO_MATERIALS[currentTopic]}` : '') },
     ...(Array.isArray(history) ? history : []).slice(-10)
-      .filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string')
+      .filter(item => item && (!item.phase || item.phase === 'formal') && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string')
       .map(item => ({ role: item.role, content: item.text })),
     { role: 'user', content: question },
   ];

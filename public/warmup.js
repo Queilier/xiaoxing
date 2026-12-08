@@ -7,7 +7,7 @@ let startedAt = new Date().toISOString(), endedAt = null, pageEvents = [], error
 const audio = new Audio();
 audio.setAttribute('playsinline', 'true');
 function save() {
-  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ history, stage, startedAt, endedAt, pageEvents, errors })); } catch {}
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ history: history.map(item => ({ ...item, phase: 'warmup' })), stage, startedAt, endedAt, pageEvents, errors })); } catch {}
 }
 function recordEvent(type, data = {}) { pageEvents.push({ t: new Date().toISOString(), type, data }); save(); }
 function recordError(source, error) { errors.push({ t: new Date().toISOString(), source, message: error.message || String(error) }); save(); }
@@ -17,7 +17,7 @@ function message(role, text, speaker) {
   if (role === 'assistant' && window.XiaoxingReplyFormat) { bubble.innerHTML = window.XiaoxingReplyFormat.render(text); bubble.classList.add('markdown-reply'); }
   else bubble.append(document.createTextNode(text)); $('chat').append(bubble); $('chat').scrollTop = $('chat').scrollHeight;
 }
-function setBusy(value) { busy = value; for (const id of ['send', 'hold', 'replay']) $(id).disabled = value; }
+function setBusy(value) { busy = value; for (const id of ['send', 'hold', 'replay', 'formalStart']) $(id).disabled = value; }
 async function request(url, options) {
   requestController = new AbortController();
   const timer = setTimeout(() => requestController.abort(), 45000);
@@ -122,11 +122,15 @@ $('hold').addEventListener('keydown', event => { if ([' ', 'Enter'].includes(eve
 $('hold').addEventListener('keyup', event => { if ([' ', 'Enter'].includes(event.key)) finishRecording(event); });
 window.addEventListener('blur', () => { if (held) finishRecording(); });
 $('formalStart').onclick = () => {
+  if (busy || held || recorder?.state === 'recording') { $('status').textContent = '请等本次回复和语音完成后，再正式开始。'; return; }
+  if (leaving) return;
   // 将热身数据交接给正式页保存，AI 的正式对话上下文仍独立。
   endedAt = new Date().toISOString(); recordEvent('formal_start');
   leaving = true; requestController?.abort(); held = false; stopTracks(); audio.pause();
   try { sessionStorage.setItem('xiaoxing-warmup-handoff', 'true'); } catch {}
-  if (window.XiaoxingRecording) window.XiaoxingRecording.openActivity();
+  if (window.XiaoxingRecording) {
+    Promise.resolve(window.XiaoxingRecording.openActivity()).catch(error => { leaving = false; $('status').textContent = '阶段记录保存失败，请重试：' + error.message; });
+  }
   else window.location.assign('/activity');
 };
 window.addEventListener('beforeunload', () => { leaving = true; held = false; stopTracks(); audio.pause(); });

@@ -101,16 +101,39 @@
     } catch { say('JSON 尚未上传完成，已保留在本机，将自动重试。请保持页面打开。'); }
     finally { uploading = false; }
   }
+  function snapshotMessages() {
+    if (!current || current.document.conditionCode === '3' || !window.XiaoxingPhaseMessages) return;
+    const helper = window.XiaoxingPhaseMessages;
+    const meta = { family_id: current.document.participant, condition: current.document.condition, timestamp: current.document.startedAt };
+    let warmup = current.document.warmup;
+    try { warmup = JSON.parse(sessionStorage.getItem('xiaoxing-warmup-v1') || 'null') || warmup; } catch {}
+    const frame = document.getElementById('formal-activity-frame')?.contentWindow;
+    const formal = frame?.location.pathname === '/activity' ? frame.experimentData : null;
+    warmup = warmup || formal?.warmup;
+    if (warmup) {
+      const previousWarmup = current.document.warmup;
+      const warmupKey = item => item?.startedAt || item?.startTime;
+      if (previousWarmup && warmupKey(previousWarmup) !== warmupKey(warmup)) {
+        current.document.warmupSessions ||= [];
+        if (!current.document.warmupSessions.some(item => warmupKey(item) === warmupKey(previousWarmup))) current.document.warmupSessions.push(structuredClone(previousWarmup));
+      }
+      current.document.warmup = structuredClone(warmup);
+      current.document.messages = helper.merge(current.document.messages, warmup.history || warmup.chatHistory || [], { ...meta, phase: 'warmup' });
+    }
+    if (formal) current.document.messages = helper.merge(current.document.messages, formal.chatHistory || [], { ...meta, phase: 'formal', topic: formal.experimentState?.currentTopic });
+  }
   async function captureFetch(resource, options = {}, page = location.pathname) {
     const path = new URL(typeof resource === 'string' ? resource : resource.url, location.href).pathname;
     const capture = active && ['/api/chat', '/api/warmup', '/api/transcribe', '/api/tts'].includes(path);
     const requestId = crypto.randomUUID();
+    const phase = page === '/warmup' || page === '/warmup.html' ? 'warmup' : page === '/activity' ? 'formal' : null;
+    if (path === '/api/reset' && current) { snapshotMessages(); await persist(); }
     if (capture) pending++;
     try {
       if (capture) {
         let body = null;
         if (typeof options.body === 'string') { try { body = JSON.parse(options.body); } catch { body = options.body; } }
-        await record({ kind: 'request', requestId, path, page, body, inputType: path === '/api/transcribe' ? 'voice' : 'text_or_control' });
+        await record({ kind: 'request', requestId, phase, path, page, body, inputType: path === '/api/transcribe' ? 'voice' : 'text_or_control' });
       }
       const response = await nativeFetch(resource, options);
       if (capture) {
@@ -119,7 +142,7 @@
         } else {
           const text = await response.clone().text(); let body;
           try { body = JSON.parse(text); } catch { body = text; }
-          await record({ kind: 'response', requestId, path, page, status: response.status, body });
+          await record({ kind: 'response', requestId, phase, path, page, status: response.status, body });
         }
       }
       return response;
@@ -135,8 +158,10 @@
     condition: () => current?.document.conditionCode,
     record: data => active ? record(data) : Promise.resolve(),
     finish: () => stop.click(),
-    openActivity() {
-      if (active) void record({ kind: 'formal_activity_open', page: '/activity' });
+    async openActivity() {
+      while (pending) await new Promise(resolve => setTimeout(resolve, 50));
+      snapshotMessages(); await writes; if (current) await persist();
+      if (active) await record({ kind: 'formal_activity_open', page: '/activity' });
       showFrame('/activity');
     }
   };
@@ -315,7 +340,7 @@
       while (pending) await new Promise(resolve => setTimeout(resolve, 100));
       const activity = document.getElementById('formal-activity-frame')?.contentWindow || window;
       current.document.experimentData = activity.experimentData ? structuredClone(activity.experimentData) : null;
-      try { current.document.warmup = JSON.parse(sessionStorage.getItem('xiaoxing-warmup-v1') || 'null'); } catch {}
+      snapshotMessages();
       current.document.endedAt = new Date().toISOString(); current.ready = true;
       await record({ kind: 'session_end', page: activity.location.pathname }); await writes;
       finishing = false; await flush(); start.disabled = false; input.disabled = false;

@@ -82,3 +82,16 @@ test("旧记录无法备份时保留原会话，不覆盖原实验数据", () =>
   vm.runInContext(html.slice(start,end), context);
   assert.equal(vm.runInContext("restoredExperimentData", context), previous);
 });
+
+test("热身回复和语音未完成时不能切入正式，完成后保留完整交接记录", async () => {
+  const p = page();
+  const pending = vm.runInContext('ask("热身秘密是小兔子")', p.context);
+  p.elements.get('formalStart').onclick();
+  assert.equal(p.navigation.length, 0);
+  await pending;
+  p.elements.get('formalStart').onclick();
+  assert.deepEqual(p.navigation, ['/activity']);
+  const saved = JSON.parse(p.storage.get('xiaoxing-warmup-v1'));
+  assert.ok(saved.history.some(item => item.text === '热身秘密是小兔子'));
+  assert.ok(saved.history.every(item => item.phase === 'warmup'));
+});
