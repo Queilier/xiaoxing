@@ -7,14 +7,15 @@
         window.XiaoxingRecording = { openActivity: () => host.openActivity() };
         if (location.pathname === '/activity') {
           const participationNotes = {
-            '1': '<strong>家长和小朋友都可以自由地与小星交流！</strong> 你们可以互相讨论，也可以一起向小星提问、回答小星的问题，或者分享自己的想法。按照自己喜欢的方式，自然地交流和探索就好！',
-            '2': '<strong>这次主要由小朋友自己与小星交流！</strong> 家长可以帮助孩子操作设备，例如按住说话、发送消息等，但请不要代替孩子向小星提问、回答问题或帮助孩子思考答案。让孩子按照自己的想法，自由地与小星探索吧！'
+            '1': '<p><strong>家长和小朋友都可以自由地与小星交流！</strong></p><p>你们可以像平时一样互相讨论，也可以一起向小星提问、回答小星的问题，或者分享自己的想法。</p><p>按照自己喜欢的方式，自然地交流和探索就好！</p>',
+            '2': '<p><strong>这次主要由小朋友自己与小星交流！</strong></p><p>家长可以帮助孩子操作设备，例如按住说话、发送消息等，但请不要代替孩子向小星提问、回答问题或帮助孩子思考答案。</p><p>让孩子按照自己的想法，自由地与小星探索吧！</p>'
           };
           const note = participationNotes[host.condition()];
           const subtitle = document.querySelector('.chat-header .subtitle');
           if (note && subtitle && !document.getElementById('condition-participation-note')) {
-            const paragraph = document.createElement('p'); paragraph.id = 'condition-participation-note';
-            paragraph.style.cssText = 'font-size:16px;line-height:1.7;margin:12px 0;color:#263238;text-align:left';
+            const paragraph = document.createElement('section'); paragraph.id = 'condition-participation-note';
+            paragraph.className = 'participation-note';
+            paragraph.setAttribute('aria-label', '互动说明');
             paragraph.innerHTML = note; subtitle.before(paragraph);
           }
 
@@ -24,7 +25,7 @@
           const finish = document.createElement('button'); finish.type = 'button'; finish.textContent = '结束今天的互动';
           finish.style.cssText = 'display:block;margin:28px auto;padding:16px 30px;background:#dff3df;font-size:20px;border:0;border-radius:20px;cursor:pointer';
           finish.onclick = () => host.finish(); document.body.append(finish);
-          const status = document.getElementById('status'); if (status) status.textContent = '家庭 ID 已填写，点击“开始探索”开始正式互动。';
+          const status = document.getElementById('status'); if (status) status.textContent = '';
         }
         return;
       }
