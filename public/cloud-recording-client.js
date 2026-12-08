@@ -130,13 +130,17 @@
     const phase = page === '/warmup' || page === '/warmup.html' ? 'warmup' : page === '/activity' ? 'formal' : null;
     if (path === '/api/reset' && current) { snapshotMessages(); await persist(); }
     if (capture) pending++;
+    const captureStarted = performance.now();
+    let beforeRequestMs = 0, afterHeadersMs = 0;
     try {
       if (capture) {
         let body = null;
         if (typeof options.body === 'string') { try { body = JSON.parse(options.body); } catch { body = options.body; } }
         await record({ kind: 'request', requestId, phase, path, page, body, inputType: path === '/api/transcribe' ? 'voice' : 'text_or_control' });
       }
+      beforeRequestMs = performance.now() - captureStarted;
       const response = await nativeFetch(resource, options);
+      const receivedHeaders = performance.now();
       if (capture) {
         if (response.headers.get('Content-Type')?.startsWith('audio/')) {
           await record({ kind: 'ai_audio_generated', requestId, page, status: response.status, audioSaved: false });
@@ -145,6 +149,11 @@
           try { body = JSON.parse(text); } catch { body = text; }
           await record({ kind: 'response', requestId, phase, path, page, status: response.status, body });
         }
+      }
+      afterHeadersMs = performance.now() - receivedHeaders;
+      if (capture) {
+        // Only numeric diagnostics, separate from research content and IDs.
+        document.getElementById('formal-activity-frame')?.contentWindow?.XiaoxingPerformance?.record('capture_overhead', { beforeRequestMs, afterHeadersMs });
       }
       return response;
     } catch (error) {

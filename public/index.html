@@ -11,6 +11,7 @@
 <script src="/reply-format.js"></script>
 <link rel="stylesheet" href="/reply-format.css">
 <script src="/speech-coordinator.js"></script>
+<script src="/performance-metrics.js" defer></script>
 </head>
 
 <body>
@@ -190,6 +191,7 @@
     }
 
     function recordEvent(type, data) {
+      window.XiaoxingPerformance?.record(type, data);
       try {
         window.experimentData = window.experimentData || {
           childId: null,
@@ -681,6 +683,7 @@
           document.getElementById("status").innerText = "录音完成，小星正在识别你说的话……";
           const transcriptionController = new AbortController();
           const transcriptionTimeout = setTimeout(() => transcriptionController.abort(), 45000);
+          const recognitionStarted = performance.now();
           try {
             const response = await fetch("/api/transcribe", {
               method: "POST",
@@ -688,7 +691,9 @@
               body: audioBlob,
               signal: transcriptionController.signal,
             });
+            const recognitionHeaders = performance.now();
             const data = await response.json();
+            recordEvent('transcription_received', { milliseconds: performance.now() - recognitionStarted, headersMs: recognitionHeaders - recognitionStarted, downloadMs: performance.now() - recognitionHeaders, serverTiming: response.headers.get('Server-Timing') });
             if (!response.ok) throw new Error(data.error || "语音识别失败");
             if (voiceMessageHandled || captureId !== voiceCaptureId) return;
 
@@ -798,6 +803,7 @@
           signal: controller.signal,
         });
 
+        const ttsHeaders = performance.now();
         if (!ttsResponse.ok) {
           let errMsg = "TTS 语音生成失败";
           try {
@@ -808,7 +814,7 @@
         }
 
         const audioBlob = await ttsResponse.blob();
-        recordEvent('tts_audio_received', { milliseconds: performance.now() - ttsRequested, serverTiming: ttsResponse.headers.get('Server-Timing') });
+        recordEvent('tts_audio_received', { milliseconds: performance.now() - ttsRequested, headersMs: ttsHeaders - ttsRequested, downloadMs: performance.now() - ttsHeaders, bytes: audioBlob.size, serverTiming: ttsResponse.headers.get('Server-Timing') });
         if (!audioBlob || audioBlob.size < 1000) {
           throw new Error("TTS 返回的音频太小，可能没有成功生成声音");
         }

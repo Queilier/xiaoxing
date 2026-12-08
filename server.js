@@ -119,15 +119,17 @@ function buildTopicListReply() {
   return `今天让我们一起来探索一些有趣的科学小现象吧！\n\n接下来我会分别给你播放两个科学小视频哦。每看完一个视频之后，你都可以提出任何和这个主题有关的问题。\n\n一共有两个视频主题：\n\n- 主题 1：戳不破的泡泡\n- 主题 2：烟雾瀑布\n\n你想先选哪个主题呢？`;
 }
 
-async function callAIProvider({ currentTopic, userQuestion, conversationHistory }) {
+async function callAIProvider({ currentTopic, userQuestion, conversationHistory, timings }) {
   if (!openai) {
     throw new Error("缺少 OPENAI_API_KEY。请在 .env 或部署平台环境变量中配置 OpenAI API 密钥。");
   }
 
+  const providerStarted = performance.now();
   const completion = await openai.chat.completions.create({
     model: OPENAI_CHAT_MODEL,
     messages: buildFormalMessages(SCIENCE_ANSWER_PROMPT_TEMPLATE, currentTopic, userQuestion, conversationHistory),
   });
+  if (timings) timings.gpt = performance.now() - providerStarted;
   return finishFormalAnswer(completion.choices?.[0]?.message?.content);
 }
 
@@ -140,7 +142,7 @@ const FOLLOWUP_REPLY =
 
 // ─── MAIN FLOW ───────────────────────────────────────────────────────────────
 
-async function handleExperimentFlow(state, userText, userId, chatHistory = []) {
+async function handleExperimentFlow(state, userText, userId, chatHistory = [], timings = {}) {
   state = initExperimentState(state);
   const text = normalizeText(userText);
 
@@ -307,6 +309,7 @@ async function handleExperimentFlow(state, userText, userId, chatHistory = []) {
       currentTopic: state.currentTopic,
       userQuestion: userText,
       conversationHistory: chatHistory,
+      timings,
       userId,
     });
 
@@ -349,6 +352,7 @@ app.post("/api/warmup", async (req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   const chatStartedAt = Date.now();
+  const timings = {};
   try {
     const { childId, currentTopic, userQuestion, conversationHistory, state } = req.body;
 
@@ -383,14 +387,15 @@ app.post("/api/chat", async (req, res) => {
       experimentState,
       userQuestion,
       childId,
-      chatHistoryArray
+      chatHistoryArray,
+      timings
     );
 
     // Always stamp childId on the returned state so subsequent requests can
     // detect child-ID mismatches reliably.
     result.nextState.childId = childId;
 
-    res.setHeader("Server-Timing", `chat;dur=${Date.now() - chatStartedAt}`);
+    res.setHeader("Server-Timing", `chat;dur=${Date.now() - chatStartedAt}, gpt;dur=${(timings.gpt || 0).toFixed(1)}`);
     res.json({ ok: true, reply: result.reply, nextState: result.nextState });
   } catch (error) {
     console.error("/api/chat error:", error);
@@ -405,6 +410,7 @@ app.post(
     limit: "25mb",
   }),
   async (req, res) => {
+    const transcriptionStarted = performance.now();
     try {
       if (!openai) {
         return res.status(500).json({
@@ -438,6 +444,7 @@ app.post(
         response_format: "json",
       });
 
+      res.setHeader('Server-Timing', `transcribe;dur=${(performance.now() - transcriptionStarted).toFixed(1)}`);
       res.json({ ok: true, text: transcription.text || "" });
     } catch (error) {
       console.error("OpenAI transcription error:", error);
