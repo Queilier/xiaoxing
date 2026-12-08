@@ -9,7 +9,7 @@
     for (const key of numeric) if (Number.isFinite(data[key])) item[key] = Math.round(data[key] * 10) / 10;
     if (['bubble', 'smoke'].includes(data.topic)) item.topic = data.topic;
     // Server-Timing is reduced to numeric fields, never exported verbatim.
-    for (const [name, key] of [['chat','serverMs'],['tts','serverMs'],['transcribe','serverMs'],['gpt','gptMs']]) {
+    for (const [name, key] of [['chat','serverMs'],['tts','serverMs'],['tts_first_audio','firstAudioMs'],['transcribe','serverMs'],['gpt','gptMs']]) {
       const match = String(data.serverTiming || '').match(new RegExp(`(?:^|,)\\s*${name};dur=([\\d.]+)`));
       if (match) item[key] = Number(match[1]);
     }

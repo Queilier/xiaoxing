@@ -797,7 +797,7 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
       try {
-        const ttsResponse = await fetch("/api/tts", {
+        const ttsResponse = await fetch("/api/tts?transfer=progressive", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text }),

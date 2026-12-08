@@ -143,6 +143,9 @@
       const receivedHeaders = performance.now();
       if (capture) {
         if (response.headers.get('Content-Type')?.startsWith('audio/')) {
+          // Only mark progressive speech as generated after the complete body
+          // arrives. This validation copy is discarded, never saved as audio.
+          if (new URL(typeof resource === 'string' ? resource : resource.url, location.href).searchParams.get('transfer') === 'progressive') await response.clone().arrayBuffer();
           await record({ kind: 'ai_audio_generated', requestId, page, status: response.status, audioSaved: false });
         } else {
           const text = await response.clone().text(); let body;

@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import { execFileSync } from "node:child_process";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import { synthesizeDoubaoSpeech } from "./doubao-tts.js";
+import { transferSpeech } from "./tts-transfer.js";
 import { buildWarmupMessages } from "./warmup-chat.js";
 import { normalizeText, parseName, isReady, isNoQuestion, chooseTopic, extractTopicWithCorrection } from "./conversation-intents.js";
 
@@ -465,7 +466,9 @@ app.post("/api/tts", async (req, res) => {
 
     let audioBuffer;
     if (TTS_PROVIDER === "doubao") {
-      audioBuffer = await synthesizeDoubaoSpeech(text);
+      audioBuffer = req.query.transfer === 'progressive'
+        ? await transferSpeech(res, text, synthesizeDoubaoSpeech, startedAt)
+        : await synthesizeDoubaoSpeech(text);
     } else if (TTS_PROVIDER === "openai") {
       if (!openai) return res.status(503).json({ error: "缺少 OPENAI_API_KEY，请在服务端配置。" });
       const speech = await openai.audio.speech.create({
@@ -480,6 +483,11 @@ app.post("/api/tts", async (req, res) => {
       return res.status(503).json({ error: "TTS_PROVIDER 只支持 doubao 或 openai。" });
     }
     console.info(`${TTS_PROVIDER} TTS succeeded in ${Date.now() - startedAt}ms (${audioBuffer.length} bytes)`);
+    if (res.headersSent) {
+      res.addTrailers({ 'Server-Timing': `tts;dur=${Date.now() - startedAt}` });
+      res.end();
+      return;
+    }
     res.setHeader("Server-Timing", `tts;dur=${Date.now() - startedAt}`);
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Cache-Control", "no-store");
@@ -491,6 +499,9 @@ app.post("/api/tts", async (req, res) => {
       code: error.code,
       requestId: error.request_id,
     });
+    // An incomplete HTTP body rejects response.blob(); never finish a partial MP3
+    // successfully or append a JSON error to audio that the child might hear.
+    if (res.headersSent) { res.destroy(); return; }
     res.status(error.status >= 400 && error.status < 600 ? error.status : 502).json({
       error: TTS_PROVIDER === "doubao" ? error.message : openAIErrorMessage(error, "TTS 语音生成失败。"),
       code: error.code || "tts_failed",

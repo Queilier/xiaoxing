@@ -89,3 +89,13 @@ test("超时会取消上游请求并返回可重试错误", async () => {
     }), { code: "doubao_timeout", status: 504 });
   } finally { clearTimeout(keepAlive); }
 });
+
+test('可选传输回调仅接收真实音频分片，完整返回仍保持相同MP3字节', async () => {
+  const chunks=[];
+  const result=await synthesizeDoubaoSpeech('测试', {
+    ...options(async()=>new Response(`${packet(audio)}\n${packet(null,20000000)}\n`)),
+    onChunk: chunk=>chunks.push(chunk),
+  });
+  assert.deepEqual(Buffer.concat(chunks),audio);
+  assert.deepEqual(result,audio);
+});

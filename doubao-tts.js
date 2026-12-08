@@ -8,7 +8,7 @@ function speechError(message, code, status = 502) {
 }
 
 // 火山引擎 V3 返回逐行 JSON，其中 data 是音频分片的 base64。
-// 只有整次请求成功后才返回 MP3，避免把服务端错误当作音频播放。
+// 完整成功后才 resolve；可选 onChunk 用于提前传输，客户端仍须等待完整成功。
 export async function synthesizeDoubaoSpeech(text, options = {}) {
   const apiKey = options.apiKey ?? process.env.DOUBAO_API_KEY;
   if (!apiKey?.trim()) {
@@ -70,6 +70,7 @@ export async function synthesizeDoubaoSpeech(text, options = {}) {
         totalBytes += chunk.length;
         if (totalBytes > 10 * 1024 * 1024) throw speechError("语音内容过长，请缩短回答后重试。", "doubao_audio_too_large");
         audio.push(chunk);
+        options.onChunk?.(chunk);
       }
     };
     for await (const chunk of response.body) {
