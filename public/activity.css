@@ -439,3 +439,18 @@
   .ai-interaction-card .controls input { flex-basis: 100%; }
   .ai-interaction-card .controls button { flex: 1 1 auto; }
 }
+
+.video-card > .polyv-frame {
+  width: min(100%, calc(clamp(300px, 42vh, 520px) * var(--video-ratio, .636111)));
+  align-self: center;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  aspect-ratio: var(--video-ratio, 458 / 720);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #17212b;
+  color: white;
+}
+.polyv-frame .polyv-mount { width: 100%; height: 100%; }
+.video-fallback { align-self: center; flex: 0 0 auto; width: auto; font-size: 14px; padding: 10px 16px; margin-top: 8px; }

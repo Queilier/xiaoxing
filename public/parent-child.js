@@ -40,7 +40,7 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
 <div class="parent-reminders" aria-label="重要提醒"><p><strong>这里没有标准答案，也没有对错之分。</strong> 遇到不确定的问题也没有关系，可以说说各自的想法。</p>
 <p><strong>讨论过程中，<span style="color:#d32f2f">请不要使用搜索引擎、AI 工具或其他外部资料来寻找答案</span>。</strong></p></div></div>
 <div class="parent-finish"><button id="finishActivity" class="primary" disabled aria-describedby="finishHint">结束今天的互动</button><p id="finishHint" role="status">请先观看完两个科学视频。</p></div></section></div>`;
-  const video = document.getElementById('topicVideo'), finish = document.getElementById('finishActivity');
+  const video = window.XiaoxingTopicPlayer.get(document.getElementById('topicVideo')), finish = document.getElementById('finishActivity');
   const videoStatus = document.getElementById('status');
   const replay = document.getElementById('replayVideoButton');
   const watched = Object.fromEntries(topics.map(name => [name, []]));

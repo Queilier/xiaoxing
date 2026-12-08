@@ -11,6 +11,7 @@
 <script src="/reply-format.js"></script>
 <link rel="stylesheet" href="/reply-format.css">
 <script src="/speech-coordinator.js"></script>
+<script src="/topic-player.js"></script>
 <script src="/performance-metrics.js" defer></script>
 </head>
 
@@ -100,7 +101,7 @@
     }
 
     function replayTopicVideo() {
-      const video = document.getElementById("topicVideo");
+      const video = window.XiaoxingTopicPlayer.get(document.getElementById("topicVideo"));
       if (!video.src || video.hidden) return;
       cancelPendingSpeech();
       video.currentTime = 0;
@@ -108,7 +109,7 @@
     }
 
     function updateTopicVideo(topic) {
-      const video = document.getElementById("topicVideo");
+      const video = window.XiaoxingTopicPlayer.get(document.getElementById("topicVideo"));
       const placeholder = document.getElementById("videoPlaceholder");
       const title = document.getElementById("videoTitle");
       const caption = document.getElementById("videoCaption");
@@ -146,7 +147,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      const video = document.getElementById("topicVideo");
+      const video = window.XiaoxingTopicPlayer.get(document.getElementById("topicVideo"));
       video.addEventListener("ended", () => {
         const state = window.experimentData?.experimentState;
         if (state?.phase !== "waiting_video_done") return;
@@ -157,7 +158,7 @@
       video.addEventListener("error", () => {
         const placeholder = document.getElementById("videoPlaceholder");
         placeholder.hidden = false;
-        placeholder.textContent = `无法播放“${video.dataset.topic}”视频。请检查 public/videos/ 中对应的视频文件和浏览器支持的格式。`;
+        placeholder.textContent = `无法播放“${video.dataset.topic}”视频。请检查网络，或使用播放器下方的原始 MP4 回退按钮。`;
       });
       updateTopicVideo(window.experimentData?.experimentState?.currentTopic);
     });
@@ -939,7 +940,7 @@
 
       globalTTSAudio.muted = false;
       globalTTSAudio.volume = 1;
-      if (!speechCoordinator) speechCoordinator = new XiaoxingSpeechCoordinator(globalTTSAudio, document.getElementById('topicVideo'), speechStatus, recordEvent);
+      if (!speechCoordinator) speechCoordinator = new XiaoxingSpeechCoordinator(globalTTSAudio, window.XiaoxingTopicPlayer.get(document.getElementById('topicVideo')), speechStatus, recordEvent);
       await speechCoordinator.play(audioUrl, { show: options.onStart });
       recordEvent('tts_ready_or_started', { text, size, manual });
     }
@@ -1082,7 +1083,7 @@
         isSending = false;
         if (pendingVideoEnded) {
           pendingVideoEnded = false;
-          if (document.getElementById('topicVideo').ended && window.experimentData.experimentState.phase === 'waiting_video_done') {
+          if (window.XiaoxingTopicPlayer.get(document.getElementById('topicVideo')).ended && window.experimentData.experimentState.phase === 'waiting_video_done') {
             document.getElementById('userInput').value = '视频看完了';
             void sendMessage('video_ended');
           }

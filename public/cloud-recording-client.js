@@ -186,7 +186,9 @@
       frame.style.cssText = 'display:block;width:100%;height:100vh;border:0'; panel.after(frame);
     }
     frame.title = path === '/activity' ? '正式科学探索活动' : '热身练习';
-    frame.src = path; window.scrollTo(0, 0);
+    const frameURL = new URL(path, location.origin);
+    if (new URLSearchParams(location.search).get('videoPlayer') === 'polyv') frameURL.searchParams.set('videoPlayer', 'polyv');
+    frame.src = frameURL.pathname + frameURL.search; window.scrollTo(0, 0);
   }
 
 
