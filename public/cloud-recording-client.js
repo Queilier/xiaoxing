@@ -145,8 +145,18 @@
         if (response.headers.get('Content-Type')?.startsWith('audio/')) {
           // Only mark progressive speech as generated after the complete body
           // arrives. This validation copy is discarded, never saved as audio.
-          if (new URL(typeof resource === 'string' ? resource : resource.url, location.href).searchParams.get('transfer') === 'progressive') await response.clone().arrayBuffer();
-          await record({ kind: 'ai_audio_generated', requestId, page, status: response.status, audioSaved: false });
+          if (new URL(typeof resource === 'string' ? resource : resource.url, location.href).searchParams.get('transfer') === 'progressive') {
+            // Validate/save completion in the background without withholding streaming headers.
+            // Keep pending elevated so finish still waits for this same recording task.
+            pending++;
+            void response.clone().arrayBuffer()
+              .then(() => record({ kind: 'ai_audio_generated', requestId, page, status: response.status, audioSaved: false }))
+              .catch(error => record({ kind: 'request_error', requestId, path, page, message: error.message }))
+              .catch(() => {})
+              .finally(() => { pending--; });
+          } else {
+            await record({ kind: 'ai_audio_generated', requestId, page, status: response.status, audioSaved: false });
+          }
         } else {
           const text = await response.clone().text(); let body;
           try { body = JSON.parse(text); } catch { body = text; }
