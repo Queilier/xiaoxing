@@ -36,11 +36,13 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
 <p>接下来，你们会观看两个有趣的科学小视频。<strong>每看完一个视频，你们都可以一起聊聊视频中的现象</strong>，提出自己好奇的问题、分享猜想和发现，或者讨论彼此的想法。</p>
 <p>今天有两个科学主题：</p><ul><li><strong>主题 1：戳不破的泡泡</strong></li><li><strong>主题 2：烟雾瀑布</strong></li></ul>
 <p><strong>你们可以自由选择观看顺序。看完第一个视频后，可以先一起讨论，等讨论结束后，再选择另一个视频继续观看和讨论。</strong></p>
-<p>两个主题都探索完之后，就可以点击下方的 <strong>“结束今天的互动”</strong> 按钮啦！</p></div>
+<p>两个主题都探索完之后，就可以点击顶部的 <strong>“结束今天的互动”</strong> 按钮啦！</p></div>
 <div class="parent-reminders" aria-label="重要提醒"><p><strong>这里没有标准答案，也没有对错之分。</strong> 遇到不确定的问题也没有关系，可以说说各自的想法。</p>
-<p><strong>讨论过程中，<span style="color:#d32f2f">请不要使用搜索引擎、AI 工具或其他外部资料来寻找答案</span>。</strong></p></div></div>
+</div></div>
 <div class="parent-finish"><button id="finishActivity" class="primary" disabled aria-describedby="finishHint">结束今天的互动</button><p id="finishHint" role="status">请先观看完两个科学视频。</p></div></section></div>`;
   const video = window.XiaoxingTopicPlayer.get(document.getElementById('topicVideo')), finish = document.getElementById('finishActivity');
+  window.XiaoxingActivityToolbar.mount('3', finish, document.getElementById('finishHint'));
+  document.querySelector('.parent-finish')?.remove();
   const videoStatus = document.getElementById('status');
   const replay = document.getElementById('replayVideoButton');
   const watched = Object.fromEntries(topics.map(name => [name, []]));
@@ -52,7 +54,7 @@ import { mergeRanges, hasFullCoverage } from './video-progress.js';
   }
   function updateFinish() {
     finish.disabled = window.experimentData.completedTopics.length !== topics.length;
-    document.getElementById('finishHint').textContent = finish.disabled ? '请先观看完两个科学视频。' : '两个视频均已完整播放，讨论结束后即可点击结束。';
+    document.getElementById('finishHint').textContent = finish.disabled ? '请先观看完两个科学视频。' : '';
   }
   for (const name of topics) {
     const button = document.createElement('button'); button.className = 'video-topic-button'; button.textContent = name; button.dataset.topic = name;

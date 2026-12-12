@@ -454,3 +454,32 @@
 }
 .polyv-frame .polyv-mount { width: 100%; height: 100%; }
 .video-fallback { align-self: center; flex: 0 0 auto; width: auto; font-size: 14px; padding: 10px 16px; margin-top: 8px; }
+
+/* Shared formal-page toolbar: intrinsic height, no overlay over the activity. */
+.has-activity-toolbar { padding-top: 16px; padding-bottom: 20px; }
+.activity-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px 24px;
+  background: #edf7fb; border: 1px solid #e1edf3; border-radius: 18px;
+  padding: 12px 18px; margin-bottom: 16px; box-sizing: border-box;
+}
+.activity-toolbar-note { flex: 1 1 0; min-width: 0; margin: 0; font-size: 16px; line-height: 1.6; color: #374b55; text-align: left; }
+.activity-toolbar-detail { display: block; }
+.activity-toolbar-actions { flex: 0 1 300px; display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 5px; }
+.activity-toolbar .activity-finish-button {
+  flex: none; width: auto; height: auto; min-height: 44px; margin: 0;
+  padding: 9px 20px; font-size: 16px; line-height: 1.5;
+  background: #fff; color: #405b66; border: 1px solid #bdcfd9; border-radius: 999px;
+  cursor: pointer; white-space: normal;
+}
+.activity-toolbar .activity-finish-button:disabled { opacity: .55; cursor: default; }
+.activity-toolbar .activity-finish-button:focus-visible { outline: 3px solid #6596af; outline-offset: 3px; }
+.activity-finish-instruction, .activity-finish-status { margin: 0; font-size: 13px; line-height: 1.5; color: #71818a; text-align: center; overflow-wrap: anywhere; }
+.activity-finish-status:empty { display: none; }
+@media (min-width: 901px) {
+  .has-activity-toolbar > .activity-layout { height: calc(100dvh - var(--activity-toolbar-height, 96px) - 52px); }
+}
+@media (max-width: 600px) {
+  .activity-toolbar { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
+  .activity-toolbar-note { flex: auto; }
+  .activity-toolbar-actions { flex: auto; width: 100%; }
+}
