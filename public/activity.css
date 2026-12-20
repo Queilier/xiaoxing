@@ -483,3 +483,27 @@
   .activity-toolbar-note { flex: auto; }
   .activity-toolbar-actions { flex: auto; width: 100%; }
 }
+
+/* AI formal pages only: portrait video occupies less width than the conversation. */
+.ai-formal-page .video-card > .video-frame,
+.ai-formal-page .video-card > .polyv-frame {
+  width: min(100%, calc(clamp(260px, 44dvh, 440px) * var(--video-ratio, .636111)));
+  height: auto; min-height: 0; max-height: 440px;
+  aspect-ratio: var(--video-ratio, 458 / 720);
+  align-self: center; flex: 0 0 auto; object-fit: contain;
+}
+.ai-formal-page .video-card > .video-placeholder {
+  height: clamp(220px, 36dvh, 360px); min-height: 0;
+}
+.ai-formal-page .ai-interaction-card .chat-box { max-height: none; }
+@media (min-width: 1001px) {
+  .ai-formal-page .activity-layout { grid-template-columns: minmax(300px, 2fr) minmax(460px, 3fr); min-height: 0; height: max(520px, calc(100dvh - var(--activity-toolbar-height, 96px) - 52px)); }
+  .ai-formal-page .ai-interaction-card .chat-box { min-height: 160px; }
+}
+@media (max-width: 1000px) {
+  .ai-formal-page .activity-layout { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .ai-formal-page .chat-card { overflow: visible; }
+  .ai-formal-page .ai-interaction-card .chat-box { flex: auto; height: 45dvh; min-height: 220px; max-height: 520px; }
+  .ai-formal-page .video-card { justify-content: flex-start; }
+  .ai-formal-page .video-card > .video-placeholder { height: auto; min-height: 180px; aspect-ratio: auto; }
+}

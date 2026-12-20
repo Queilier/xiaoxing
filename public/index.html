@@ -20,13 +20,13 @@
 </head>
 
 <body>
-  <div class="page">
+  <div class="page ai-formal-page">
     <div class="activity-layout">
     <section class="card video-card" aria-label="科学主题视频">
       <div class="badge">科学视频</div>
       <h2 class="video-heading" id="videoTitle" hidden></h2>
       <p class="video-caption" id="videoCaption">选择主题后，这里会播放对应的视频。视频结束后，小星会在右侧和<strong>你</strong>讨论。</p>
-      <div id="videoPlaceholder" class="video-placeholder">请先在右侧点击“开始探索”，然后选择一个科学主题。</div>
+      <div id="videoPlaceholder" class="video-placeholder">请先在右侧点击“开始探索”，小星会邀请小朋友选择想看的科学视频。</div>
       <video id="topicVideo" class="video-frame" controls playsinline preload="metadata" hidden></video>
       <div class="video-topics" aria-label="选择视频主题">
         <button class="video-topic-button" data-topic="戳不破的泡泡" onclick="selectVideoTopic('戳不破的泡泡')">戳不破的泡泡</button>
@@ -130,7 +130,7 @@
         replayButton.disabled = true;
         title.textContent = "";
         title.hidden = true;
-        placeholder.textContent = "请先在右侧点击“开始探索”，然后选择一个科学主题。";
+        placeholder.textContent = "请先在右侧点击“开始探索”，小星会邀请小朋友选择想看的科学视频。";
         caption.innerHTML = "选择主题后，这里会播放对应的视频。" + discussionCaption;
         return;
       }
