@@ -105,7 +105,6 @@ test('两轮成功问答出现单一提醒，开场与重播不计数，刷新�
   const p=page();assert.equal(p.elements.get('readyReminder').hidden,true);
   await vm.runInContext('ask("家长练习")',p.context);assert.equal(p.elements.get('readyReminder').hidden,true);
   await vm.runInContext('ask("孩子练习")',p.context);assert.equal(p.elements.get('readyReminder').hidden,false);
-  assert.equal(p.elements.get('practiceHint').hidden,true);
   await p.elements.get('replay').onclick();
   await vm.runInContext('ask("继续练习")',p.context);assert.equal(p.elements.get('readyReminder').hidden,false);
   const saved=JSON.parse(p.storage.get('xiaoxing-warmup-v1'));

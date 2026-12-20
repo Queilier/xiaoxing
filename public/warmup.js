@@ -37,7 +37,6 @@ function updateReminder() {
     else if (item.role === 'assistant' && item.source !== 'greeting' && awaitingAnswer) { completed++; awaitingAnswer = false; }
   }
   $('readyReminder').hidden = completed < 2;
-  $('practiceHint').hidden = completed >= 2;
 }
 function setBusy(value) { busy = value; for (const id of ['send', 'hold', 'replay', 'formalStart']) $(id).disabled = value && !(id === 'hold' && held); }
 async function request(url, options) {

@@ -38,7 +38,7 @@ footer p{font-size:14px;line-height:1.5;margin:0 0 8px}.start{font-size:19px;min
 <script src="/warmup-layout.js" defer></script>
 </head>
 <body><main><section class="card"><div class="warmup-body">
-<header><span class="badge">热身练习</span><h1>先和小星聊聊天</h1><p class="intro">这里是热身练习，主要是让家长和小朋友熟悉怎么和小星说话。熟悉操作后，就可以进入正式实验啦！</p></header>
+<header><span class="badge">热身练习</span><h1>先和小星聊聊天</h1><p class="intro">这里是热身练习，主要是让家长和小朋友熟悉怎么和小星说话。<strong style="color:#d32f2f">熟悉操作后，就可以进入正式实验啦！</strong></p></header>
 <section class="operation-guide" aria-labelledby="operation-title"><h2 id="operation-title">怎么和小星说话？</h2>
 <p>按住“按住说话”按钮，说完后松开；也可以输入文字，再点击“发送”。</p>
 <p class="waiting-note">小星有时需要一点时间才能回答，发送后稍等一下就好！</p>
@@ -46,5 +46,5 @@ footer p{font-size:14px;line-height:1.5;margin:0 0 8px}.start{font-size:19px;min
 <div id="chat" class="chat" role="log" aria-label="热身聊天记录" aria-live="polite"></div>
 <form id="questionForm" class="controls"><input id="question" aria-label="输入热身问题" maxlength="1000" placeholder="也可以在这里输入想问的问题…" autocomplete="off"><button id="hold" class="voice" type="button">按住说话</button><button id="send" type="submit">发送</button></form>
 <div class="speech-row"><p id="status" class="status" role="status"></p><div class="replay"><button id="replay" hidden type="button">再听一次小星的话</button></div></div></div>
-<footer><p id="practiceHint">简单练习一下、熟悉操作后，就可以点击“进入正式实验”啦，不需要在这里聊太久。</p><p id="readyReminder" role="status" hidden>已经会和小星说话了吗？会操作的话，就可以点击下方按钮进入正式实验啦！</p><button id="formalStart" class="start" type="button">进入正式实验 →</button></footer>
+<footer><p id="readyReminder" role="status" hidden>已经会和小星说话了吗？会操作的话，就可以点击下方按钮进入正式实验啦！</p><button id="formalStart" class="start" type="button">进入正式实验 →</button></footer>
 </section></main><script type="module" src="/warmup.js"></script></body></html>
