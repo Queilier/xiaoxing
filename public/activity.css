@@ -514,3 +514,20 @@
   .ai-formal-page .chat-card { overflow: visible; }
   .ai-formal-page .ai-interaction-card .chat-box { flex: auto; height: 45dvh; min-height: 180px; max-height: 520px; }
 }
+
+/* Compact formal-page captions and one responsive start-action row. */
+.ai-formal-page #videoTitle[hidden] { display: none !important; }
+.ai-formal-page .video-card > .badge { margin-bottom: 8px; }
+.ai-formal-page .video-caption { font-size: 16px; line-height: 1.6; margin: 0 0 12px; }
+.ai-formal-page .ai-interaction-card .chat-setup-row {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px;
+}
+.ai-formal-page .ai-interaction-card .chat-setup-row .subtitle {
+  flex: 1 1 220px; margin: 0; text-align: left; font-size: 16px; line-height: 1.6;
+}
+.ai-formal-page .ai-interaction-card .chat-setup-row .participant-area[hidden] { display: none; }
+.ai-formal-page .ai-interaction-card .chat-setup-row button { width: auto; min-width: 104px; min-height: 44px; }
+@media(max-width:600px) {
+  .ai-formal-page .ai-interaction-card .chat-setup-row .subtitle { flex-basis: 100%; }
+  .ai-formal-page .ai-interaction-card .chat-setup-row button { flex: 1 1 auto; }
+}

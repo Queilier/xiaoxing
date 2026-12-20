@@ -25,7 +25,7 @@
     <section class="card video-card" aria-label="科学主题视频">
       <div class="badge">科学视频</div>
       <h2 class="video-heading" id="videoTitle" hidden></h2>
-      <p class="video-caption" id="videoCaption">选择主题后，这里会播放对应的视频。视频结束后，小星会在右侧和<strong>你</strong>讨论。</p>
+      <p class="video-caption" id="videoCaption">小星会邀请小朋友选择一个科学视频。视频结束后，小星会在右侧和<strong>你</strong>讨论。</p>
       <div id="videoPlaceholder" class="video-placeholder">请先在右侧点击“开始探索”，小星会邀请小朋友选择想看的科学视频。</div>
       <video id="topicVideo" class="video-frame" controls playsinline preload="metadata" hidden></video>
       <div class="video-topics" aria-label="选择视频主题">
@@ -39,12 +39,10 @@
         <div class="chat-title-row">
           <div class="badge">科学小视频活动</div>
         </div>
-        <p class="subtitle">
-          准备好后，点击“开始探索”开始今天的小活动。
-        </p>
       </div>
 
       <div class="chat-setup-row">
+        <p class="subtitle">准备好后，点击“开始探索”开始今天的小活动。</p>
         <div class="participant-area">
           <input
             id="participantId"
@@ -54,7 +52,7 @@
         </div>
 
         <button id="startChatBtn" class="primary" onclick="startChat()">开始探索</button>
-        <button onclick="resetChat()">重新开始</button>
+        <button id="resetChatBtn" onclick="requestResetChat()">重新开始</button>
       </div>
 
       <div id="chatBox" class="chat-box"></div>
@@ -131,14 +129,14 @@
         title.textContent = "";
         title.hidden = true;
         placeholder.textContent = "请先在右侧点击“开始探索”，小星会邀请小朋友选择想看的科学视频。";
-        caption.innerHTML = "选择主题后，这里会播放对应的视频。" + discussionCaption;
+        caption.innerHTML = "小星会邀请小朋友选择一个科学视频。" + discussionCaption;
         return;
       }
 
       replayButton.disabled = false;
       title.textContent = topic;
       title.hidden = false;
-      caption.innerHTML = "可以随时暂停，或点“从头重播视频”。" + discussionCaption;
+      caption.innerHTML = "小星会邀请小朋友选择一个科学视频。" + discussionCaption;
       if (video.dataset.topic !== topic) {
         cancelPendingSpeech();
         video.pause();
@@ -1134,6 +1132,36 @@
         globalTTSAudio?.pause();
       }
     };
+
+    let resetConfirmation = null;
+    function requestResetChat() {
+      if (resetConfirmation) return resetConfirmation;
+      resetConfirmation = (async () => {
+        let confirmation = window.XiaoxingFinishConfirm;
+        try { confirmation = window.parent.XiaoxingFinishConfirm || confirmation; } catch {}
+        const confirmed = await confirmation.ask(() => {
+          if (isHoldingToTalk) return '请先选择“继续当前互动”，松开说话按钮并等待本次回复完成。';
+          if (isRecognitionRunning || isSending || pendingAudioLoads > 0) return '正在处理本次语音或回答，请稍等完成后再确认重新开始。';
+          return '';
+        }, {
+          title: '确定要重新开始吗？',
+          body: '重新开始后，当前的互动进度将被重置，需要重新开始今天的科学探索。',
+          warning: '请确认是否要重新开始。此操作无法撤销。',
+          cancel: '继续当前互动', confirm: '确认重新开始',
+        });
+        if (!confirmed) return false;
+        const start = document.getElementById('startChatBtn');
+        const reset = document.getElementById('resetChatBtn');
+        const startWasDisabled = start.disabled;
+        start.disabled = true; reset.disabled = true; isSending = true;
+        try {
+          window.XiaoxingFormalLifecycle.stopPlayback();
+          await resetChat();
+          return true;
+        } finally { isSending = false; start.disabled = startWasDisabled; reset.disabled = false; }
+      })().finally(() => { resetConfirmation = null; });
+      return resetConfirmation;
+    }
 
     async function resetChat() {
       messageSequence++;

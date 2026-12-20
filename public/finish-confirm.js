@@ -2,7 +2,7 @@
 (() => {
   let pending = null;
   window.XiaoxingFinishConfirm = {
-    ask(canConfirm = () => '') {
+    ask(canConfirm = () => '', copy = null) {
       if (pending) return pending;
       pending = new Promise(resolve => {
         const previousFocus = document.activeElement;
@@ -16,6 +16,14 @@
 <p id="finish-confirm-warning"><strong>确认结束后，将进入下一环节，无法返回继续讨论。</strong></p>
 <p class="finish-dialog__status" role="status"></p>
 <div class="finish-dialog__actions"><button type="button" data-action="continue" autofocus>继续讨论</button><button type="button" data-action="confirm">确认结束</button></div>`;
+        if (copy) {
+          dialog.querySelector('#finish-confirm-title').textContent = copy.title;
+          dialog.querySelector('#finish-confirm-description').textContent = copy.body;
+          dialog.querySelector('#finish-confirm-warning strong').textContent = copy.warning;
+          dialog.querySelector('[data-action=continue]').textContent = copy.cancel;
+          dialog.querySelector('[data-action=confirm]').textContent = copy.confirm;
+          dialog.querySelector('.finish-dialog__close').setAttribute('aria-label', '取消重新开始并关闭弹窗');
+        }
         document.body.append(dialog);
         const confirm = dialog.querySelector('[data-action=confirm]');
         const cancel = dialog.querySelector('[data-action=continue]');
