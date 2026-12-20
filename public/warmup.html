@@ -30,6 +30,11 @@ h1{font-size:28px;margin:8px 0 6px}.badge{padding:5px 14px}.intro{margin:0 auto 
 footer{margin-top:10px;padding-top:10px;padding-bottom:env(safe-area-inset-bottom,0px);background:white;min-width:0}
 footer p{font-size:14px;line-height:1.5;margin:0 0 8px}.start{font-size:19px;min-height:48px;padding:12px 26px}
 @media(max-width:600px){main{padding:8px}.card{padding:12px 10px;border-radius:20px}h1{font-size:25px}.operation-guide{padding:9px 12px}.chat{flex-basis:160px}.controls input{flex-basis:100%;min-height:48px}.controls button{flex:1}.start{width:100%}footer p{font-size:14px}}
+/* Separate, compact introductory lines; only the short phrase stays together. */
+header .intro{margin:0 auto 3px;font-size:15px;line-height:1.5;text-align:center;text-wrap:balance;overflow-wrap:break-word}
+header .intro-emphasis{margin-bottom:8px;color:#b34e4e;font-weight:700}
+.intro-emphasis .keep-phrase{display:inline-block;max-width:100%}
+@media(max-width:600px){header .intro{font-size:14px}}
 </style>
 <script src="/cloud-recording-client.js" defer></script>
 <script src="/vendor/marked.umd.js"></script>
@@ -38,7 +43,7 @@ footer p{font-size:14px;line-height:1.5;margin:0 0 8px}.start{font-size:19px;min
 <script src="/warmup-layout.js" defer></script>
 </head>
 <body><main><section class="card"><div class="warmup-body">
-<header><span class="badge">热身练习</span><h1>先和小星聊聊天</h1><p class="intro">这里是热身练习，主要是让家长和小朋友熟悉怎么和小星说话。<strong style="color:#d32f2f">熟悉操作后，就可以进入正式实验啦！</strong></p></header>
+<header><span class="badge">热身练习</span><h1>先和小星聊聊天</h1><p class="intro">这里是热身练习，主要是让家长和小朋友熟悉怎么和小星说话。</p><p class="intro intro-emphasis">熟悉操作后，就可以进入<span class="keep-phrase">正式实验</span>啦！</p></header>
 <section class="operation-guide" aria-labelledby="operation-title"><h2 id="operation-title">怎么和小星说话？</h2>
 <p>按住“按住说话”按钮，说完后松开；也可以输入文字，再点击“发送”。</p>
 <p class="waiting-note">小星有时需要一点时间才能回答，发送后稍等一下就好！</p>
