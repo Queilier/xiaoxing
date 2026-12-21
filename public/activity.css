@@ -503,10 +503,11 @@
   .ai-formal-page { --formal-video-height: clamp(250px, calc((100dvh - var(--activity-toolbar-height, 96px) - 380px) * 1.25), 500px); }
   .ai-formal-page .activity-layout {
     grid-template-columns: minmax(320px, 9fr) minmax(460px, 11fr);
-    min-height: 420px; height: auto; align-items: start;
+    min-height: 420px; height: auto; align-items: stretch;
   }
   .ai-formal-page .video-card { overflow: visible; }
-  .ai-formal-page .ai-interaction-card { overflow: hidden; box-sizing: border-box; height: max(420px, calc(100dvh - var(--activity-toolbar-height, 96px) - 52px)); }
+  .ai-formal-page .ai-interaction-card { overflow: hidden; box-sizing: border-box; height: auto; min-height: max(420px, calc(100dvh - var(--activity-toolbar-height, 96px) - 52px)); }
+  .ai-formal-page .video-card .video-actions { margin-top: auto; padding-top: 10px; }
   .ai-formal-page .ai-interaction-card .chat-box { flex: 1 1 0; height: auto; min-height: 0; overflow-y: auto; }
 }
 @media (max-width: 1000px) {
