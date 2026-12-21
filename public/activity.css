@@ -485,7 +485,7 @@
 }
 
 /* AI formal pages only: top-aligned portrait media and flexible conversation. */
-.ai-formal-page { --formal-video-height: clamp(240px, 42dvh, 400px); }
+.ai-formal-page { --formal-video-height: clamp(300px, 52.5dvh, 500px); }
 .ai-formal-page .video-card { justify-content: flex-start; min-height: 0; }
 .ai-formal-page .video-card > .video-frame,
 .ai-formal-page .video-card > .polyv-frame,
@@ -500,13 +500,13 @@
 .ai-formal-page #videoTitle[hidden] { display: block !important; visibility: hidden; min-height: 29px; }
 .ai-formal-page .ai-interaction-card .chat-box { max-height: none; }
 @media (min-width: 1001px) {
-  .ai-formal-page { --formal-video-height: clamp(200px, calc(100dvh - var(--activity-toolbar-height, 96px) - 380px), 400px); }
+  .ai-formal-page { --formal-video-height: clamp(250px, calc((100dvh - var(--activity-toolbar-height, 96px) - 380px) * 1.25), 500px); }
   .ai-formal-page .activity-layout {
-    grid-template-columns: minmax(300px, 2fr) minmax(460px, 3fr);
-    min-height: 420px; height: calc(100dvh - var(--activity-toolbar-height, 96px) - 52px);
+    grid-template-columns: minmax(320px, 9fr) minmax(460px, 11fr);
+    min-height: 420px; height: auto; align-items: start;
   }
-  .ai-formal-page .video-card { overflow-y: auto; }
-  .ai-formal-page .ai-interaction-card { overflow: hidden; }
+  .ai-formal-page .video-card { overflow: visible; }
+  .ai-formal-page .ai-interaction-card { overflow: hidden; box-sizing: border-box; height: max(420px, calc(100dvh - var(--activity-toolbar-height, 96px) - 52px)); }
   .ai-formal-page .ai-interaction-card .chat-box { flex: 1 1 0; height: auto; min-height: 0; overflow-y: auto; }
 }
 @media (max-width: 1000px) {
@@ -531,3 +531,10 @@
   .ai-formal-page .ai-interaction-card .chat-setup-row .subtitle { flex-basis: 100%; }
   .ai-formal-page .ai-interaction-card .chat-setup-row button { flex: 1 1 auto; }
 }
+
+/* Group the existing topic inputs alongside the independent replay action. */
+.ai-formal-page .video-heading { font-size: 21px; line-height: 1.4; margin-bottom: 6px; }
+.ai-formal-page .video-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; flex: 0 0 auto; min-width: 0; }
+.ai-formal-page .video-actions .video-topics { flex: 1 1 244px; min-width: min(100%, 244px); margin: 0; gap: 6px; }
+.ai-formal-page .video-actions .video-topic-button { padding: 9px 8px; min-height: 44px; font-size: 14px; line-height: 1.5; min-width: 0; }
+.ai-formal-page .video-actions #replayVideoButton { flex: 0 1 auto; width: auto; max-width: 100%; margin: 0; white-space: normal; padding: 9px 10px; }

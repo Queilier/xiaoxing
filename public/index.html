@@ -28,11 +28,13 @@
       <p class="video-caption" id="videoCaption">小星会邀请小朋友选择一个科学视频。视频结束后，小星会在右侧和<strong>你</strong>讨论。</p>
       <div id="videoPlaceholder" class="video-placeholder">请先在右侧点击“开始探索”，小星会邀请小朋友选择想看的科学视频。</div>
       <video id="topicVideo" class="video-frame" controls playsinline preload="metadata" hidden></video>
+      <div class="video-actions">
       <div class="video-topics" aria-label="选择视频主题">
         <button class="video-topic-button" data-topic="戳不破的泡泡" onclick="selectVideoTopic('戳不破的泡泡')">戳不破的泡泡</button>
         <button class="video-topic-button" data-topic="烟雾瀑布" onclick="selectVideoTopic('烟雾瀑布')">烟雾瀑布</button>
       </div>
       <button id="replayVideoButton" class="video-topic-button" onclick="replayTopicVideo()" disabled>从头重播视频</button>
+      </div>
     </section>
     <div class="card chat-card ai-interaction-card">
       <div class="chat-header">
