@@ -1,5 +1,6 @@
 import { markdownToPlainText } from './reply-format.js';
 import express from "express";
+import { installAliyunVod } from "./aliyun-vod.js";
 import { buildFormalMessages, finishFormalAnswer } from "./formal-answer.js";
 import { installCloudRecording } from "./cloud-recording.js";
 import OpenAI, { toFile } from "openai";
@@ -518,6 +519,8 @@ app.post("/api/reset", (req, res) => {
     res.status(500).json({ ok: false, error: err.message || "reset failed" });
   }
 });
+
+installAliyunVod(app);
 
 // Ensure unknown /api/* routes always return JSON instead of HTML
 app.use("/api", (req, res) => {

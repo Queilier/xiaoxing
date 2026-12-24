@@ -5,9 +5,9 @@ import vm from 'node:vm';
 const code=fs.readFileSync(new URL('../public/topic-player.js',import.meta.url),'utf8');
 class Node extends EventTarget {
  constructor(){super();this.dataset={};this.style={setProperty(){}};this.hidden=true;this.children=[];this.currentTime=0;this.duration=20;this.paused=true;this.ended=false;this.played={length:0};}
- appendChild(n){this.children.push(n);} after(){} replaceChildren(){this.children=[];} pause(){this.paused=true;} load(){} play(){this.paused=false;return Promise.resolve();}
+ setAttribute(){} removeAttribute(name){delete this[name];} appendChild(n){this.children.push(n);} after(){} replaceChildren(){this.children=[];} pause(){this.paused=true;} load(){} play(){this.paused=false;return Promise.resolve();}
 }
-function setup({mode='polyv',pendingSDK=false}={}) {
+function setup({mode='polyv',pendingSDK=false,fetch:fetchMock}={}) {
  const players=[],scripts=[],intervals=[];let now=0;
  const factory=options=>{
   const handlers={};const player={options,t:0,duration:20,handlers,destroyed:false,
@@ -17,7 +17,7 @@ function setup({mode='polyv',pendingSDK=false}={}) {
   };players.push(player);return player;
  };
  const window={addEventListener(){},...(pendingSDK?{}:{polyvPlayer:factory})};
- const context=vm.createContext({window,location:{search:mode?'?videoPlayer='+mode:''},URLSearchParams,EventTarget,Event,performance:{now:()=>now},document:{createElement:()=>new Node(),head:{appendChild:s=>scripts.push(s)}},setTimeout:()=>1,clearTimeout(){},setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){}});
+ const context=vm.createContext({window,location:{search:mode?'?videoPlayer='+mode:''},URLSearchParams,EventTarget,Event,AbortController,fetch:fetchMock,Date,performance:{now:()=>now},document:{createElement:()=>new Node(),head:{appendChild:s=>scripts.push(s)}},setTimeout:()=>1,clearTimeout(){},setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){}});
  vm.runInContext(code,context);
  const native=new Node(),media=window.XiaoxingTopicPlayer.get(native);
  const select=async (src='/videos/戳不破的泡泡.mp4')=>{media.src=src;media.hidden=false;await media.load();};
@@ -72,4 +72,30 @@ test('POLYV播放/暂停/结束沿用TTS协调器，视频播放时不启动语�
  p.media.pause();await new Promise(setImmediate);assert.equal(audio.starts,1);
  await p.media.play();assert.ok(audio.stops>0);
  player.emit('s2j_onPlayOver');await new Promise(setImmediate);assert.equal(audio.starts,2);
+});
+
+test('Aliyun loads a signed native URL for both topics without autoplay or POLYV SDK',async()=>{
+ const requests=[];
+ const p=setup({mode:'aliyun',fetch:async url=>{requests.push(url);return {ok:true,json:async()=>({url:'https://example.com/'+url.split('=')[1]+'.mp4',expiresAt:Date.now()+3600000})};}});
+ await p.select();assert.equal(p.native.src,'https://example.com/bubble.mp4');assert.equal(p.native.paused,true);assert.equal(p.scripts.length,0);
+ let ended=0;p.media.addEventListener('ended',()=>ended++);p.native.dispatchEvent(new Event('ended'));assert.equal(ended,1);
+ await p.media.play();assert.equal(p.native.paused,false);p.media.pause();
+ await p.select('/videos/烟雾瀑布.mp4');assert.equal(p.native.src,'https://example.com/smoke.mp4');assert.equal(p.native.paused,true);assert.equal(requests.length,2);
+ const ranges={length:1,start:()=>0,end:()=>20};p.native.played=ranges;assert.equal(p.media.played,ranges);
+});
+test('Aliyun rapid switching ignores stale URLs; hiding the player cancels pending selection',async()=>{
+ const jobs=[];const p=setup({mode:'aliyun',fetch:()=>new Promise(r=>jobs.push(r))});
+ const result=url=>({ok:true,json:async()=>({url,expiresAt:Date.now()+3600000})});
+ const first=p.select(),second=p.select('/videos/烟雾瀑布.mp4');
+ jobs[1](result('https://example.com/smoke.mp4'));await second;jobs[0](result('https://example.com/bubble.mp4'));await first;
+ assert.equal(p.native.src,'https://example.com/smoke.mp4');
+ const third=p.select();p.media.hidden=true;jobs[2](result('https://example.com/bubble.mp4'));await third;assert.equal(p.media.hidden,true);assert.equal(p.native.src,undefined);
+});
+test('Aliyun errors provide explicit original MP4 fallback, replay refreshes expired addresses',async()=>{
+ let fail=true,calls=0;
+ const p=setup({mode:'aliyun',fetch:async()=>{calls++;if(fail)throw new Error('network');return {ok:true,json:async()=>({url:'https://example.com/new.mp4',expiresAt:Date.now()+3600000})};}});
+ await p.select();assert.equal(p.media.error.code,4);assert.equal(p.media.help.hidden,false);
+ p.media.fallback();assert.equal(p.native.src,'/videos/戳不破的泡泡.mp4');await p.media.play();assert.equal(p.native.paused,false);
+ fail=false;await p.select();p.media.expiresAt=1;await assert.rejects(p.media.play());await new Promise(setImmediate);
+ assert.equal(calls,3);assert.equal(p.native.paused,true);assert.equal(p.native.src,'https://example.com/new.mp4');
 });

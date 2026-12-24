@@ -144,11 +144,86 @@
       this.native.src = this.source; this.native.hidden = false; this.native.load();
     }
   }
+  // Aliyun supplies a short-lived MP4 URL; the browser still uses native media
+  // controls/events, including played ranges and the existing TTS coordinator.
+  class AliyunPlayer extends EventTarget {
+    constructor(native) {
+      super(); this.native = native; this.dataset = native.dataset;
+      this.source = ''; this.version = 0; this.pending = false; this.apiError = null;
+      this.expiresAt = 0; this.local = false;
+      this.status = document.createElement('p'); this.status.className = 'video-caption';
+      this.status.setAttribute('role', 'status'); this.status.hidden = true;
+      this.help = document.createElement('button'); this.help.type = 'button';
+      this.help.className = 'video-fallback'; this.help.textContent = '改用原始 MP4 视频'; this.help.hidden = true;
+      native.after(this.status); this.status.after(this.help);
+      this.help.onclick = () => this.fallback();
+      for (const type of ['play', 'pause', 'ended', 'timeupdate', 'error', 'loadedmetadata', 'loadeddata', 'waiting', 'playing', 'seeking']) {
+        native.addEventListener(type, () => {
+          if (this.pending || this.hidden) return;
+          if (type === 'error') { this.status.textContent = '视频暂时无法播放，可点击重播重试，或改用原始视频。'; this.status.hidden = false; this.help.hidden = false; }
+          this.emit(type);
+        });
+      }
+      window.addEventListener('pagehide', () => { this.cancel(); native.pause(); });
+    }
+    emit(type) { this.dispatchEvent(new Event(type)); this['on' + type]?.(new Event(type)); }
+    get src() { return this.source; }
+    set src(value) { this.source = value; }
+    get hidden() { return this.native.hidden; }
+    set hidden(value) { this.native.hidden = value; if (value) { this.cancel(); this.status.hidden = true; this.help.hidden = true; } }
+    get paused() { return this.native.paused; }
+    get ended() { return this.native.ended; }
+    get error() { return this.apiError || this.native.error; }
+    get currentTime() { return this.native.currentTime; }
+    set currentTime(value) { if (!this.pending) this.native.currentTime = value; }
+    get duration() { return this.native.duration; }
+    get played() { return this.native.played; }
+    cancel() { ++this.version; this.controller?.abort(); this.pending = false; }
+    async load() {
+      this.cancel(); const version = this.version;
+      this.native.pause(); this.native.removeAttribute('src'); this.native.load();
+      this.local = false; this.apiError = null; this.expiresAt = 0;
+      const topic = this.source === videos['戳不破的泡泡'].src ? 'bubble' : this.source === videos['烟雾瀑布'].src ? 'smoke' : null;
+      if (!topic) return;
+      this.pending = true; this.help.hidden = true;
+      this.status.textContent = '正在加载科学视频…'; this.status.hidden = false;
+      const controller = new AbortController(); this.controller = controller;
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch('/api/video-playback?topic=' + topic, { signal: controller.signal, cache: 'no-store' });
+        const result = await response.json();
+        if (version !== this.version) return;
+        if (!response.ok || typeof result.url !== 'string' || !result.url.startsWith('https://') || !(result.expiresAt > Date.now())) throw new Error('Playback unavailable');
+        this.pending = false; this.expiresAt = result.expiresAt;
+        this.native.src = result.url; this.native.load(); this.status.hidden = true;
+        // Selecting a topic never starts playback. The participant presses play.
+      } catch {
+        if (version !== this.version) return;
+        this.pending = false; this.apiError = { code: 4 };
+        this.status.textContent = '阿里云视频暂时无法加载，请点击重播重试，或改用原始视频。';
+        this.status.hidden = false; this.help.hidden = false; this.emit('error');
+      } finally { clearTimeout(timer); }
+    }
+    async play() {
+      if (this.pending) throw new Error('请等待加载完成后点击播放。');
+      if (!this.local && (this.error || this.expiresAt <= Date.now())) {
+        void this.load(); throw new Error('正在刷新视频地址，请加载完成后点击播放。');
+      }
+      return this.native.play();
+    }
+    pause() { this.native.pause(); }
+    fallback() {
+      this.cancel(); this.local = true; this.apiError = null;
+      this.status.hidden = true; this.help.hidden = true;
+      this.native.src = this.source; this.native.hidden = false; this.native.load();
+    }
+  }
   const instances = new WeakMap();
   window.XiaoxingTopicPlayer = {
     get(native) {
-      if (new URLSearchParams(location.search).get('videoPlayer') !== 'polyv') return native;
-      if (!instances.has(native)) instances.set(native, new TopicPlayer(native));
+      const mode = new URLSearchParams(location.search).get('videoPlayer');
+      if (!['polyv', 'aliyun'].includes(mode)) return native;
+      if (!instances.has(native)) instances.set(native, mode === 'aliyun' ? new AliyunPlayer(native) : new TopicPlayer(native));
       return instances.get(native);
     },
   };

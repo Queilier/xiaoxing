@@ -187,7 +187,8 @@
     }
     frame.title = path === '/activity' ? '正式科学探索活动' : '热身练习';
     const frameURL = new URL(path, location.origin);
-    if (new URLSearchParams(location.search).get('videoPlayer') === 'polyv') frameURL.searchParams.set('videoPlayer', 'polyv');
+    const videoPlayer = new URLSearchParams(location.search).get('videoPlayer');
+    if (['polyv', 'aliyun'].includes(videoPlayer)) frameURL.searchParams.set('videoPlayer', videoPlayer);
     frame.src = frameURL.pathname + frameURL.search; window.scrollTo(0, 0);
   }
 
