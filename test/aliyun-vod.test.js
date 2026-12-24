@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { ALIYUN_VIDEOS, createPlaybackResolver, installAliyunVod } from '../aliyun-vod.js';
+import { ALIYUN_VIDEOS, createPlaybackResolver, installAliyunVod, playbackDiagnostic } from '../aliyun-vod.js';
 const initial = 1800000000000;
 function fixture() {
   let time = initial, calls = [];
@@ -71,5 +71,24 @@ test('Aliyun credentials path defaults to cn-shanghai and rejects malformed regi
  const env={ALIYUN_ACCESS_KEY_ID:'test-id',ALIYUN_ACCESS_KEY_SECRET:'test-secret'};
  await createPlaybackResolver({env,now:f.now,createClient:value=>{config=value;return f.client;}})('smoke');
  assert.equal(config.regionId,'cn-shanghai');
- await assert.rejects(createPlaybackResolver({env:{...env,ALIYUN_VOD_REGION_ID:'cn-shanghai.invalid/path'},createClient:()=>{assert.fail('invalid region must not create a client');}})('bubble'),/Invalid VOD region/);
+ await assert.rejects(createPlaybackResolver({env:{...env,ALIYUN_VOD_REGION_ID:'cn-shanghai.invalid/path'},createClient:()=>{assert.fail('invalid region must not create a client');}})('bubble'),{code:'VOD_REGION_INVALID'});
+});
+
+test('Aliyun diagnostics distinguish credentials, permissions and video errors without exposing raw details',()=>{
+ const cases=[['InvalidAccessKeyId.NotFound','VOD_ACCESS_KEY_INVALID'],['SignatureDoesNotMatch','VOD_SIGNATURE_INVALID'],['Forbidden.RAM','VOD_PERMISSION_DENIED'],['InvalidSecurityToken.Expired','VOD_STS_INVALID'],['InvalidVideo.NotFound','VOD_VIDEO_NOT_FOUND'],['ETIMEDOUT','VOD_NETWORK_ERROR'],['RequestTimeTooSkewed','VOD_CLOCK_ERROR'],['SECRET-code','VOD_UPSTREAM_ERROR']];
+ for(const [code,expected] of cases){
+  const error=Object.assign(new Error('SECRET https://bucket/path?Signature=SECRET'),{code,data:{accessKeySecret:'SECRET'}});
+  const safe=playbackDiagnostic(error);assert.equal(safe.code,expected);assert.doesNotMatch(JSON.stringify(safe),/SECRET|https:/);
+ }
+});
+test('Aliyun endpoint logs only allowlisted topic and diagnostic category, never original SDK errors',async()=>{
+ const app=express(),logs=[];
+ installAliyunVod(app,async()=>{throw Object.assign(new Error('SECRET'),{code:'Forbidden.RAM',data:{secret:'SECRET'}});},{warn:(...args)=>logs.push(args)});
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ try{
+  const response=await fetch(`http://127.0.0.1:${server.address().port}/api/video-playback?topic=bubble`);
+  assert.equal(response.status,502);assert.equal((await response.json()).code,'VOD_PERMISSION_DENIED');
+  assert.deepEqual(logs,[['[aliyun-vod]',JSON.stringify({topic:'bubble',code:'VOD_PERMISSION_DENIED'})]]);
+  assert.doesNotMatch(JSON.stringify(logs),/SECRET/);
+ }finally{await new Promise(r=>server.close(r));}
 });
