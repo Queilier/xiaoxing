@@ -57,3 +57,19 @@ test('Aliyun OSS HTTP responses are upgraded to HTTPS without changing the signe
  const resolve=createPlaybackResolver({now:()=>initial,client:{async getPlayInfo(){return {body:{playInfoList:{playInfo:[{format:'mp4',encrypt:0,playURL:`http://bucket.oss-cn-shanghai.aliyuncs.com/a.mp4?Expires=${initial/1000+3600}&Signature=example`}]}}};}}});
  const value=await resolve('bubble');assert.equal(value.url,`https://bucket.oss-cn-shanghai.aliyuncs.com/a.mp4?Expires=${initial/1000+3600}&Signature=example`);
 });
+
+test('Aliyun credentials path accepts cn-shanghai and numbered regions before creating the SDK client',async()=>{
+ for(const region of ['cn-shanghai','ap-southeast-1']){
+  const f=fixture();let config;
+  const resolve=createPlaybackResolver({env:{ALIYUN_ACCESS_KEY_ID:'test-id',ALIYUN_ACCESS_KEY_SECRET:'test-secret',ALIYUN_VOD_REGION_ID:region},now:f.now,createClient:value=>{config=value;return f.client;}});
+  await resolve('bubble');
+  assert.equal(config.regionId,region);assert.equal(config.endpoint,`vod.${region}.aliyuncs.com`);assert.equal(f.calls.length,1);
+ }
+});
+test('Aliyun credentials path defaults to cn-shanghai and rejects malformed region endpoints',async()=>{
+ const f=fixture();let config;
+ const env={ALIYUN_ACCESS_KEY_ID:'test-id',ALIYUN_ACCESS_KEY_SECRET:'test-secret'};
+ await createPlaybackResolver({env,now:f.now,createClient:value=>{config=value;return f.client;}})('smoke');
+ assert.equal(config.regionId,'cn-shanghai');
+ await assert.rejects(createPlaybackResolver({env:{...env,ALIYUN_VOD_REGION_ID:'cn-shanghai.invalid/path'},createClient:()=>{assert.fail('invalid region must not create a client');}})('bubble'),/Invalid VOD region/);
+});

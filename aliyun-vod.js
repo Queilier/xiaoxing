@@ -11,7 +11,7 @@ class PlaybackError extends Error {
 }
 
 // Only these two research videos can be requested. Credentials never leave the server.
-export function createPlaybackResolver({ env = process.env, now = Date.now, client } = {}) {
+export function createPlaybackResolver({ env = process.env, now = Date.now, client, createClient = config => new VodClient(config) } = {}) {
   const cache = new Map(), pending = new Map();
   return async function resolve(topic) {
     if (!Object.hasOwn(ALIYUN_VIDEOS, topic)) throw new PlaybackError('未知科学视频。', 400);
@@ -23,8 +23,8 @@ export function createPlaybackResolver({ env = process.env, now = Date.now, clie
         throw new PlaybackError('阿里云视频尚未配置服务端授权，请先使用原有播放器。', 503);
       }
       const region = env.ALIYUN_VOD_REGION_ID || 'cn-shanghai';
-      if (!/^[a-z]{2}-[a-z]+-\d+$/.test(region)) throw new Error('Invalid VOD region');
-      client = new VodClient(new $OpenApiUtil.Config({
+      if (!/^[a-z]{2}-[a-z]+(?:-\d+)?$/.test(region)) throw new Error('Invalid VOD region');
+      client = createClient(new $OpenApiUtil.Config({
         accessKeyId: env.ALIYUN_ACCESS_KEY_ID, accessKeySecret: env.ALIYUN_ACCESS_KEY_SECRET,
         securityToken: env.ALIYUN_SECURITY_TOKEN || undefined,
         regionId: region, endpoint: `vod.${region}.aliyuncs.com`,
